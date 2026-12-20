@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sanctions source="GNB-AML" generated="2026-11-30">
+  <entry><name>Oswald Cobblepot</name><country>GT</country><reason>Money laundering</reason></entry>
+  <entry><name>Roman Sionis</name><country>GT</country><reason>Organized crime</reason></entry>
+  <entry><name>Ra's al Ghul</name><country>XX</country><reason>Terror financing</reason></entry>
+</sanctions>

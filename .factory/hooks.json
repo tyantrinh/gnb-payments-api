@@ -1,0 +1,15 @@
+{
+  "PreToolUse": [
+    {
+      "matcher": "Execute|Edit|Create|ApplyPatch",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "python3 \"$(git -C \"$FACTORY_PROJECT_DIR\" rev-parse --show-toplevel)/.factory/hooks/gnb_policy_guard.py\"",
+          "timeout": 15,
+          "onFailure": "block"
+        }
+      ]
+    }
+  ]
+}

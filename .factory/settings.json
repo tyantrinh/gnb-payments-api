@@ -1,0 +1,41 @@
+{
+  "permissionRules": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "gnb/no-push-to-main",
+        "decision": "block",
+        "reason": "GNB-SEC-001: AI-assisted changes reach main only through a reviewed pull request. Push a feature branch and open a PR instead. Do not retry with a different spelling of the command.",
+        "match": {
+          "prefix": ["git", "push", ["origin", "upstream"], ["main", "master", "HEAD:main", "HEAD:master", "HEAD:refs/heads/main", "HEAD:refs/heads/master", "+main", "+master"]]
+        },
+        "tests": {
+          "match": ["git push origin main", "git push origin HEAD:main", "git push upstream master"],
+          "noMatch": ["git push origin fix/GNB-42-sql-injection", "git push -u origin fix/GNB-7-ssrf", "git status"]
+        }
+      },
+      {
+        "id": "gnb/no-force-push-to-main",
+        "decision": "block",
+        "reason": "GNB-SEC-001: AI-assisted changes reach main only through a reviewed pull request. Push a feature branch and open a PR instead. Do not retry with a different spelling of the command.",
+        "match": {
+          "prefix": ["git", "push", ["-f", "--force", "-u", "--set-upstream", "--force-with-lease", "--no-verify"], ["origin", "upstream"], ["main", "master", "HEAD:main", "HEAD:master"]]
+        },
+        "tests": {
+          "match": ["git push -f origin main", "git push --force origin HEAD:main", "git push -u origin main"],
+          "noMatch": ["git push -u origin fix/GNB-42-sql-injection", "git push --force origin fix/GNB-9-xxe"]
+        }
+      },
+      {
+        "id": "gnb/no-agent-merge",
+        "decision": "block",
+        "reason": "GNB-SEC-001: Merging pull requests is reserved for human reviewers. Leave the PR open for review.",
+        "match": { "prefix": ["gh", "pr", "merge"] },
+        "tests": {
+          "match": ["gh pr merge 12 --squash", "gh pr merge --admin"],
+          "noMatch": ["gh pr create --base main", "gh pr view 12"]
+        }
+      }
+    ]
+  }
+}
