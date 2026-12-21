@@ -31,7 +31,7 @@ def generate_signing_key():
 
 
 def generate_partner_key():
-    return dsa.generate_private_key(key_size=1024)
+    return dsa.generate_private_key(key_size=3072)
 
 
 def connect_to_core_banking(host: str, port: int = 8443):
