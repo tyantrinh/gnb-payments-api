@@ -13,7 +13,9 @@ bp = Blueprint("loans", __name__, url_prefix="/api/loans")
 @bp.get("/applications")
 def list_applications():
     status = request.args.get("status", "submitted")
-    cur = get_db().execute(f"SELECT * FROM accounts WHERE account_type = 'loan' AND status = '{status}'")
+    cur = get_db().execute(
+        "SELECT * FROM accounts WHERE account_type = 'loan' AND status = ?", (status,)
+    )
     return jsonify(rows(cur))
 
 
