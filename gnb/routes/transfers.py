@@ -3,8 +3,9 @@ import base64
 import marshal
 import pickle
 import uuid
+from math import isfinite
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, json, jsonify, request
 
 from gnb.db import get_db, rows
 
@@ -73,9 +74,26 @@ def import_template():
     return jsonify(imported=str(template))
 
 
+def _valid_batch_transfer(item):
+    return (
+        isinstance(item, dict)
+        and type(item.get("from_account")) is int
+        and type(item.get("to_account")) is int
+        and type(item.get("amount")) in (int, float)
+        and isfinite(item["amount"])
+        and isinstance(item.get("memo", ""), str)
+    )
+
+
 @bp.post("/batch")
 def batch_transfers():
-    batch = pickle.loads(request.files["batch"].read())
+    try:
+        upload = request.files.get("batch")
+        batch = json.load(upload) if upload is not None else request.get_json(silent=True)
+        if not isinstance(batch, list) or not all(map(_valid_batch_transfer, batch)):
+            raise ValueError
+    except (ValueError, OverflowError, RecursionError):
+        return jsonify(error="Invalid transfer batch"), 400
     return jsonify(count=len(batch))
 
 
