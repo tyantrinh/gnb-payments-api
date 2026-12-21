@@ -30,6 +30,10 @@ python3 -m venv .venv
 
 ## Security
 
+`POST /api/cards/wallet/provision` accepts a JSON request with a `wallet_token`
+string containing a base64-encoded UTF-8 JSON object, not a Python pickle.
+The response retains its `provisioned` string field. Invalid tokens return 400.
+
 - GitHub code scanning (CodeQL `security-extended`) and Dependabot run on every push and pull request.
 - Findings are tracked in Jira project **GNB**.
 - `main` is protected: changes land only through reviewed pull requests. See `AGENTS.md` for the AI-assisted development policy (GNB-SEC-001).

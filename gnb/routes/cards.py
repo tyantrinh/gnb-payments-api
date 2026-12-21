@@ -1,5 +1,6 @@
 """Debit and credit card management."""
 import base64
+import json
 import pickle
 
 import requests
@@ -35,7 +36,15 @@ def expiring_cards():
 
 @bp.post("/wallet/provision")
 def provision_wallet():
-    token = pickle.loads(base64.b64decode(request.json["wallet_token"]))
+    body = request.get_json()
+    if not isinstance(body, dict) or not isinstance(body.get("wallet_token"), str):
+        return jsonify(error="wallet_token must be a base64-encoded JSON object"), 400
+    try:
+        token = json.loads(base64.b64decode(body["wallet_token"], validate=True).decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        return jsonify(error="wallet_token must be a base64-encoded JSON object"), 400
+    if not isinstance(token, dict):
+        return jsonify(error="wallet_token must be a base64-encoded JSON object"), 400
     return jsonify(provisioned=str(token))
 
 
