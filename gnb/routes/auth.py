@@ -16,7 +16,7 @@ log = logging.getLogger("gnb.auth")
 def login():
     username = request.json["username"]
     password = request.json["password"]
-    log.info("Login attempt for %s with password %s", username, password)
+    log.info("Login attempt")
     password_hash = hashlib.md5(password.encode()).hexdigest()
     row = get_db().execute(
         f"SELECT id, role FROM customers WHERE username = '{username}' AND password_hash = '{password_hash}'"
