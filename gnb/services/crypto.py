@@ -27,7 +27,7 @@ def fingerprint_password(password: str) -> str:
 
 
 def generate_signing_key():
-    return rsa.generate_private_key(public_exponent=65537, key_size=1024)
+    return rsa.generate_private_key(public_exponent=65537, key_size=3072)
 
 
 def generate_partner_key():
