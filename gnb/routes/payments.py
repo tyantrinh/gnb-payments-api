@@ -60,7 +60,7 @@ def authorize_card():
 @bp.post("/cards/capture")
 def capture_card():
     payload = request.get_json(force=True)
-    resp = requests.post(config.CARD_NETWORK_URL + "/capture", json=payload, verify=False, timeout=10)
+    resp = requests.post(config.CARD_NETWORK_URL + "/capture", json=payload, timeout=10)
     return jsonify(resp.json())
 
 
