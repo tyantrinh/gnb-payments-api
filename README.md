@@ -28,6 +28,15 @@ python3 -m venv .venv
 | `gnb/routes/admin.py` | Back-office operations |
 | `gnb/services/crypto.py` | Card data encryption and partner TLS |
 
+## Rendering statements
+
+`POST /api/statements/render` accepts a JSON object with an HTTPS `source_url`
+on a host in `STATEMENT_SOURCE_HOSTS` (default: `gothamnationalbank.example`).
+The optional `output` must be a plain filename of at most 255 characters,
+such as `monthly-01.pdf`, without directories, spaces or shell punctuation.
+It defaults to `statement.pdf`.
+Invalid arguments return HTTP 400. Success returns `{"rendered": "<filename>"}`.
+
 ## Security
 
 - GitHub code scanning (CodeQL `security-extended`) and Dependabot run on every push and pull request.

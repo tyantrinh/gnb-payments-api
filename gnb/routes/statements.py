@@ -1,8 +1,11 @@
 """Monthly statement generation and delivery."""
 import os
 import subprocess
+from pathlib import Path
+from urllib.parse import urlsplit
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, current_app, jsonify, request
+from werkzeug.utils import secure_filename
 
 from gnb import config
 
@@ -45,9 +48,29 @@ def preview_template():
 
 @bp.post("/render")
 def render_statement():
-    source = request.json["source_url"]
-    output = request.json.get("output", "statement.pdf")
-    subprocess.check_output(f"wkhtmltopdf {source} /tmp/{output}", shell=True)
+    data = request.get_json()
+    if not isinstance(data, dict):
+        return jsonify(error="expected a JSON object"), 400
+
+    source = data.get("source_url")
+    if not isinstance(source, str) or not source.isprintable():
+        return jsonify(error="invalid source_url"), 400
+    try:
+        url = urlsplit(source)
+    except ValueError:
+        return jsonify(error="invalid source_url"), 400
+    if url.scheme != "https" or url.netloc.lower() not in current_app.config["STATEMENT_SOURCE_HOSTS"]:
+        return jsonify(error="source_url not allowed"), 400
+
+    output = data.get("output", "statement.pdf")
+    if not isinstance(output, str) or not 1 <= len(output) <= 255 or secure_filename(output) != output:
+        return jsonify(error="invalid output filename"), 400
+    directory = Path("/tmp").resolve()
+    target = directory / output
+    if target.is_symlink() or target.resolve().parent != directory:
+        return jsonify(error="invalid output path"), 400
+
+    subprocess.run(["wkhtmltopdf", source, str(target)], shell=False, check=True)
     return jsonify(rendered=output)
 
 
