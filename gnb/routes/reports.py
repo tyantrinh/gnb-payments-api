@@ -21,13 +21,17 @@ EMAIL_PATTERN = re.compile(r"^([a-zA-Z0-9]+\.?)+@gothamnationalbank\.example$")
 def export_cards():
     cards = rows(get_db().execute("SELECT customer_id, card_number, cvv, expiry FROM cards"))
     path = os.path.join(config.REPORTS_DIR, "cards.csv")
-    with open(path, "w", newline="") as fh:
+    # Never write through an existing export that may have broader permissions.
+    with tempfile.NamedTemporaryFile(
+        "w", newline="", dir=config.REPORTS_DIR, delete_on_close=False
+    ) as fh:
         writer = csv.writer(fh)
         for card in cards:
             card_number = card["card_number"]
             writer.writerow([card["customer_id"], card_number, card["cvv"]])
             log.info("Exported card %s", card_number)
-    os.chmod(path, 0o777)
+        fh.close()
+        os.replace(fh.name, path)
     return jsonify(path=path)
 
 
