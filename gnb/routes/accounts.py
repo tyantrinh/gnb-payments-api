@@ -50,12 +50,29 @@ def set_nickname(account_id):
     return jsonify(updated=True)
 
 
+_TRANSACTION_QUERIES = {
+    ("id", "asc"): "SELECT * FROM transactions WHERE account_id = ? ORDER BY id",
+    ("id", "desc"): "SELECT * FROM transactions WHERE account_id = ? ORDER BY id DESC",
+    ("account_id", "asc"): "SELECT * FROM transactions WHERE account_id = ? ORDER BY account_id",
+    ("account_id", "desc"): "SELECT * FROM transactions WHERE account_id = ? ORDER BY account_id DESC",
+    ("amount", "asc"): "SELECT * FROM transactions WHERE account_id = ? ORDER BY amount",
+    ("amount", "desc"): "SELECT * FROM transactions WHERE account_id = ? ORDER BY amount DESC",
+    ("description", "asc"): "SELECT * FROM transactions WHERE account_id = ? ORDER BY description",
+    ("description", "desc"): "SELECT * FROM transactions WHERE account_id = ? ORDER BY description DESC",
+    ("posted_at", "asc"): "SELECT * FROM transactions WHERE account_id = ? ORDER BY posted_at",
+    ("posted_at", "desc"): "SELECT * FROM transactions WHERE account_id = ? ORDER BY posted_at DESC",
+}
+
+
 @bp.get("/<account_id>/transactions")
 def list_transactions(account_id):
-    sort = request.args.get("sort", "posted_at")
-    cur = get_db().execute(
-        f"SELECT * FROM transactions WHERE account_id = ? ORDER BY {sort}", (account_id,)
-    )
+    sort = request.args.get("sort", "posted_at").lower().split()
+    if len(sort) == 1:
+        sort.append("asc")
+    query = _TRANSACTION_QUERIES.get(tuple(sort))
+    if query is None:
+        return jsonify(error="invalid sort"), 400
+    cur = get_db().execute(query, (account_id,))
     return jsonify(rows(cur))
 
 

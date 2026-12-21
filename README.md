@@ -11,6 +11,13 @@ python3 -m venv .venv
 .venv/bin/python wsgi.py   # http://localhost:8080/health
 ```
 
+## Sorting account transactions
+
+`GET /api/accounts/<account_id>/transactions` defaults to `posted_at` ascending.
+Set `sort` to `id`, `account_id`, `amount`, `description`, or `posted_at`, optionally
+followed by `ASC` or `DESC` (case-insensitive). For example, `?sort=amount%20DESC`
+lists the highest amounts first. Unsupported sorts return HTTP 400.
+
 ## Layout
 
 | Path | Purpose |
