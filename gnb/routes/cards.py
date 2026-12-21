@@ -3,7 +3,8 @@ import base64
 import pickle
 
 import requests
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, jsonify, request
+from flask import current_app
 
 from gnb.db import get_db, rows
 from gnb.services.merchant import merchant_reachable
