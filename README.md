@@ -11,6 +11,15 @@ python3 -m venv .venv
 .venv/bin/python wsgi.py   # http://localhost:8080/health
 ```
 
+## Maintenance operations
+
+`POST /admin/maintenance/run` accepts an exact operation name, not a shell command.
+No operations are enabled by default. Configure `MAINTENANCE_COMMANDS` in Flask
+with approved names and fixed argument lists, for example
+`{"disk-space": ["/bin/df", "/"]}`. With that configuration, send
+`{"command": "disk-space"}` to receive `{"exit_code": 0}` on success.
+Missing or unsupported names return HTTP 400 without starting a process.
+
 ## Layout
 
 | Path | Purpose |

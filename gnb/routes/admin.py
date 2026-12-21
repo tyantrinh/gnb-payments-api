@@ -3,7 +3,7 @@ import os
 import pickle
 import subprocess
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, current_app, jsonify, request
 from jinja2 import Template
 
 from gnb import config
@@ -14,9 +14,14 @@ bp = Blueprint("admin", __name__, url_prefix="/admin")
 
 @bp.post("/maintenance/run")
 def run_maintenance():
-    command = request.json["command"]
-    exit_code = os.system(command)
-    return jsonify(exit_code=exit_code)
+    payload = request.get_json()
+    command = payload.get("command") if isinstance(payload, dict) else None
+    commands = current_app.config.get("MAINTENANCE_COMMANDS", {})
+    if not isinstance(command, str) or command not in commands:
+        return jsonify(error="Unsupported maintenance command"), 400
+
+    result = subprocess.run(commands[command], shell=False)
+    return jsonify(exit_code=result.returncode)
 
 
 @bp.get("/diagnostics/ping")
