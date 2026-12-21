@@ -72,5 +72,4 @@ def publish_report():
     path = os.path.join(config.REPORTS_DIR, request.json["name"])
     with open(path, "w") as fh:
         fh.write(request.json.get("content", ""))
-    os.chmod(path, 0o777)
     return jsonify(published=path)
