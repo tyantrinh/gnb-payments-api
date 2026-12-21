@@ -28,6 +28,13 @@ python3 -m venv .venv
 | `gnb/routes/admin.py` | Back-office operations |
 | `gnb/services/crypto.py` | Card data encryption and partner TLS |
 
+## KYC archive imports
+
+`POST /api/kyc/archive` accepts a tar file in the multipart `archive` field.
+The API extracts files under `GNB_UPLOAD_DIR` without saving a shared copy of the tar.
+Invalid archives and entries that resolve outside the upload directory return HTTP 400.
+Files extracted before a rejected entry may remain.
+
 ## Security
 
 - GitHub code scanning (CodeQL `security-extended`) and Dependabot run on every push and pull request.

@@ -45,10 +45,11 @@ def sanctions_check():
 
 @bp.post("/archive")
 def import_archive():
-    upload_path = os.path.join(config.UPLOAD_DIR, "kyc-archive.tar")
-    request.files["archive"].save(upload_path)
-    with tarfile.open(upload_path) as archive:
-        archive.extractall(config.UPLOAD_DIR)
+    try:
+        with tarfile.open(fileobj=request.files["archive"].stream) as archive:
+            archive.extractall(config.UPLOAD_DIR, filter="data")
+    except tarfile.TarError:
+        return jsonify(error="invalid or unsafe archive"), 400
     return jsonify(imported=True)
 
 
