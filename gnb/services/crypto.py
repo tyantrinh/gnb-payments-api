@@ -1,10 +1,13 @@
 """Cryptographic helpers for card data and partner connectivity."""
 import hashlib
+import os
 import socket
 import ssl
+from pathlib import Path
 
 from cryptography.hazmat.primitives.asymmetric import dsa, rsa
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 LEGACY_KEY = b"GNBLEGACYKEY0001"
 
@@ -17,9 +20,10 @@ def encrypt_pan(pan: str) -> bytes:
 
 
 def legacy_mainframe_encrypt(data: bytes) -> bytes:
-    cipher = Cipher(algorithms.TripleDES(LEGACY_KEY + LEGACY_KEY[:8]), modes.ECB())
-    encryptor = cipher.encryptor()
-    return encryptor.update(data.ljust(8, b"\0")) + encryptor.finalize()
+    key = Path(os.environ["GNB_MAINFRAME_KEY_FILE"]).read_bytes()
+    cipher = AESGCM(key)
+    nonce = os.urandom(12)
+    return nonce + cipher.encrypt(nonce, data, None)
 
 
 def fingerprint_password(password: str) -> str:

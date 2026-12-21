@@ -11,6 +11,23 @@ python3 -m venv .venv
 .venv/bin/python wsgi.py   # http://localhost:8080/health
 ```
 
+## Mainframe encryption
+
+Before calling `legacy_mainframe_encrypt`, mount a dedicated AES data key from
+your key management service as a read-only secret. Set `GNB_MAINFRAME_KEY_FILE`
+to its path. Use 16, 24, or 32 raw bytes, not encoded text. Do not reuse a card
+encryption key. Missing, unreadable, or invalid keys stop encryption.
+
+The helper accepts bytes and returns a random 12-byte nonce, the AES-GCM
+ciphertext, and a 16-byte authentication tag, concatenated in that order.
+There is no padding or associated data. Verify the tag before using the data.
+
+This format is incompatible with the previous Triple DES/ECB format. Upgrade
+readers before switching writers. Track the format and key version separately
+from the payload. Migrate existing records through an authorized re-encryption
+process and verify them before retiring old keys. The helper does not convert
+old records or fall back to the legacy format.
+
 ## Layout
 
 | Path | Purpose |
