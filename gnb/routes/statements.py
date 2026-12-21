@@ -11,9 +11,10 @@ bp = Blueprint("statements", __name__, url_prefix="/api/statements")
 
 @bp.get("/download")
 def download_statement():
-    filename = request.args["file"]
-    with open(os.path.join(config.STATEMENTS_DIR, filename), "rb") as fh:
-        return fh.read(), 200, {"Content-Type": "application/pdf"}
+    from gnb.services.statement_download import read_statement
+
+    data = read_statement(config.STATEMENTS_DIR, request.args["file"])
+    return data, 200, {"Content-Type": "application/pdf"}
 
 
 @bp.get("/<account_id>/<month>")
