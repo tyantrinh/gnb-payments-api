@@ -37,7 +37,9 @@ def find_by_email():
 @bp.get("/by-ssn")
 def find_by_ssn():
     ssn = request.args.get("ssn", "")
-    cur = get_db().execute("SELECT id, first_name, last_name FROM customers WHERE ssn = '{}'".format(ssn))
+    cur = get_db().execute(
+        "SELECT id, first_name, last_name FROM customers WHERE ssn = ?", (ssn,)
+    )
     return jsonify(rows(cur))
 
 
