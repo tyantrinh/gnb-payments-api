@@ -1,6 +1,9 @@
 """Funds transfers between accounts."""
+import ast
 import base64
 import marshal
+import math
+import operator
 import pickle
 import uuid
 
@@ -61,10 +64,39 @@ def schedule_transfer():
     return jsonify(next_run=context.get("next_run"))
 
 
+_LIMIT_OPERATORS = {
+    ast.Add: operator.add, ast.Sub: operator.sub,
+    ast.Mult: operator.mul, ast.Div: operator.truediv,
+}
+
+
+def _limit_value(node):
+    match node:
+        case ast.Constant(value=value) if type(value) in (int, float):
+            result = value
+        case ast.UnaryOp(op=ast.UAdd(), operand=operand):
+            return _limit_value(operand)
+        case ast.UnaryOp(op=ast.USub(), operand=operand):
+            return -_limit_value(operand)
+        case ast.BinOp(left=left, op=op, right=right) if type(op) in _LIMIT_OPERATORS:
+            result = _LIMIT_OPERATORS[type(op)](_limit_value(left), _limit_value(right))
+        case _:
+            raise ValueError
+    if not math.isfinite(result):
+        raise ValueError
+    return result
+
+
 @bp.get("/limits")
 def check_limit():
     expression = request.args.get("expr", "5000")
-    return jsonify(limit=eval(expression))
+    try:
+        if len(expression) > 256:
+            raise ValueError
+        limit = _limit_value(ast.parse(expression.strip(), mode="eval").body)
+    except (SyntaxError, ValueError, ArithmeticError):
+        return jsonify(error="Invalid limit expression"), 400
+    return jsonify(limit=limit)
 
 
 @bp.post("/templates/import")
