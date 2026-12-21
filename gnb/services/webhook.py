@@ -1,29 +1,28 @@
 """Send a fixed test event to the configured callback partner."""
+import re
 import socket
 import ssl
 from ipaddress import IPv6Address, ip_address
-from urllib.parse import urlsplit
 
 import urllib3
 
 from gnb import config
+
+WEBHOOK_PATH = "/hooks/payment"
 
 
 def deliver_test_event(callback):
     if not isinstance(callback, str):
         raise ValueError("missing callback URL")
     host = config.ALLOWED_CALLBACK_DOMAIN
-    url = urlsplit(callback)
-    if (
-        url.scheme != "https"
-        or url.netloc.lower() not in (host, f"{host}:443")
-        or url.path.startswith("//")
-        or url.fragment
-    ):
+    match = re.fullmatch(
+        rf"(?ai:https://{re.escape(host)})(?::443)?{re.escape(WEBHOOK_PATH)}"
+        r"(?:\?channel=(?P<channel>[A-Za-z0-9._~-]+))?",
+        callback,
+    )
+    if not match:
         raise ValueError("invalid callback URL")
-    target = url.path or "/"
-    if url.query:
-        target += "?" + url.query
+    channel = match["channel"]
 
     try:
         answers = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
@@ -41,8 +40,10 @@ def deliver_test_event(callback):
             answers[0][4][0], port=443, server_hostname=host,
             assert_hostname=host, cert_reqs=ssl.CERT_REQUIRED, timeout=10,
         ) as pool:
-            with pool.urlopen(
-                "POST", target, body=b'{"event":"test"}',
+            # Encode the channel in the query, keeping the JSON event body fixed.
+            with pool.request_encode_url(
+                "POST", WEBHOOK_PATH, fields={"channel": channel} if channel else None,
+                body=b'{"event":"test"}',
                 headers={"Host": host, "Content-Type": "application/json"},
                 redirect=False, retries=False, preload_content=False,
             ) as response:

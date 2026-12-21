@@ -44,6 +44,33 @@ def test_webhook_requires_exact_https_callback_host(client, webhook_network, cal
     send.assert_not_called()
 
 
+@pytest.mark.parametrize("target", [
+    "/hooks/other",
+    "/hooks/payment?other=test",
+    "/hooks/payment?channel=",
+    "/hooks/payment?channel=test&channel=other",
+    "/hooks/payment?channel=test#fragment",
+    "/hooks/payment?channel=a/b",
+])
+def test_webhook_rejects_unapproved_targets_before_dns(client, webhook_network, target):
+    resolve, send = webhook_network
+    resolve.return_value = []
+    assert deliver(client, f"https://{HOST}{target}").status_code == 400
+    resolve.assert_not_called()
+    send.assert_not_called()
+
+
+@pytest.mark.parametrize("query", ["", "?channel=payments-01"])
+def test_webhook_accepts_configured_path_with_optional_channel(client, webhook_network, query):
+    _, send = webhook_network
+    send.return_value.__enter__.return_value.status = 204
+    resp = deliver(client, f"https://{HOST.upper()}:443/hooks/payment{query}")
+    assert resp.get_json() == {"delivered": True}
+    send.assert_called_once()
+    assert send.call_args.args[1:] == ("POST", f"/hooks/payment{query}")
+    assert json.loads(send.call_args.kwargs["body"]) == {"event": "test"}
+
+
 @pytest.mark.parametrize("ip", ["10.0.0.1", "169.254.1.2", "fe80::1", "::ffff:192.168.1.1"])
 def test_webhook_rejects_mixed_dns_answers(client, webhook_network, ip):
     resolve, send = webhook_network
