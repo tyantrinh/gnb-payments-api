@@ -31,7 +31,7 @@ def ingest_aml_report():
 def lookup_customer():
     name = request.args.get("name", "")
     tree = etree.parse(SANCTIONS_XML)
-    matches = tree.xpath(f"//entry[name='{name}']")
+    matches = tree.xpath("//entry[name=$name]", name=name)
     return jsonify(matches=len(matches))
 
 
