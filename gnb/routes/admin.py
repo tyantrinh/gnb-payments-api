@@ -1,6 +1,7 @@
 """Back-office administration endpoints."""
 import os
 import pickle
+import re
 import subprocess
 
 from flask import Blueprint, jsonify, request
@@ -21,8 +22,13 @@ def run_maintenance():
 
 @bp.get("/diagnostics/ping")
 def ping_host():
-    host = request.args["host"]
-    result = subprocess.run(f"ping -c 1 {host}", shell=True, capture_output=True, text=True)
+    host = request.args.get("host", "")
+    if not re.fullmatch(r"[A-Za-z0-9:][A-Za-z0-9.:-]{0,253}", host):
+        return jsonify(error="Invalid ping target"), 400
+
+    result = subprocess.run(
+        ["ping", "-c", "1", "--", host], shell=False, capture_output=True, text=True
+    )
     return jsonify(output=result.stdout)
 
 
