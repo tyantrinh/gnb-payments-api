@@ -47,8 +47,7 @@ def evaluate_flag():
 
 @bp.post("/scripts/run")
 def run_script():
-    exec(request.json["script"])
-    return jsonify(ran=True)
+    return jsonify(ran=False, error="Running ad-hoc scripts is no longer supported."), 410
 
 
 @bp.post("/notices/preview")
