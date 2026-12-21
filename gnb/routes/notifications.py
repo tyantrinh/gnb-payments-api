@@ -26,6 +26,6 @@ def password_reset_notice():
 
 @bp.post("/templates/import")
 def import_sms_templates():
-    parser = etree.XMLParser(resolve_entities=True)
+    parser = etree.XMLParser(resolve_entities=False, no_network=True)
     templates = etree.fromstring(request.get_data(), parser=parser)
     return jsonify(templates=len(templates))
