@@ -13,7 +13,8 @@ from gnb.db import get_db, rows
 bp = Blueprint("reports", __name__, url_prefix="/api/reports")
 log = logging.getLogger("gnb.reports")
 
-CARD_PATTERN = re.compile(r"^(\d+\s?)+$")
+# Each digit owns at most one separator, so no match ever needs to backtrack.
+CARD_PATTERN = re.compile(r"^(?:\d\s?)++$")
 EMAIL_PATTERN = re.compile(r"^([a-zA-Z0-9]+\.?)+@gothamnationalbank\.example$")
 
 
