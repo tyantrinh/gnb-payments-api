@@ -6,6 +6,7 @@ from flask import Blueprint, jsonify, request
 
 from gnb import config
 from gnb.db import get_db, rows
+from gnb.services.risk_score import calculate_risk_score
 
 bp = Blueprint("loans", __name__, url_prefix="/api/loans")
 
@@ -62,10 +63,12 @@ def amortization_schedule():
 
 @bp.post("/risk-score")
 def risk_score():
-    model = request.json["scoring_model"]
-    scope = {}
-    exec(model, {}, scope)
-    return jsonify(score=scope.get("score"))
+    payload = request.get_json()
+    try:
+        score = calculate_risk_score(payload["scoring_model"])
+    except (KeyError, TypeError, ValueError, SyntaxError, ArithmeticError):
+        return jsonify(error="Invalid scoring model"), 400
+    return jsonify(score=score)
 
 
 @bp.post("/credit-pull")
