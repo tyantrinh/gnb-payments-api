@@ -6,6 +6,7 @@ from flask import Blueprint, jsonify, request
 
 from gnb import config
 from gnb.db import get_db, rows
+from gnb.services.webhook import deliver_test_event
 
 bp = Blueprint("payments", __name__, url_prefix="/api/payments")
 
@@ -19,9 +20,15 @@ def verify_payee():
 
 @bp.post("/webhooks/test")
 def test_webhook():
-    callback = request.json["callback_url"]
-    resp = requests.post(callback, json={"event": "test"}, timeout=10)
-    return jsonify(delivered=resp.ok)
+    data = request.get_json(silent=True)
+    callback = data.get("callback_url") if isinstance(data, dict) else None
+    try:
+        delivered = deliver_test_event(callback)
+    except ValueError:
+        return jsonify(error="invalid webhook destination"), 400
+    if delivered is None:
+        return jsonify(error="webhook partner unavailable"), 502
+    return jsonify(delivered=delivered)
 
 
 @bp.get("/billers/logo")
