@@ -41,8 +41,14 @@ def backup_database():
 
 @bp.post("/feature-flags/evaluate")
 def evaluate_flag():
-    condition = request.json["condition"]
-    return jsonify(enabled=bool(eval(condition)))
+    payload = request.get_json()
+    condition = payload.get("condition") if isinstance(payload, dict) else None
+    if isinstance(condition, str):
+        literals = {"true": True, "false": False, "1": True, "0": False}
+        condition = literals.get(condition.strip().lower())
+    if not isinstance(condition, bool):
+        return jsonify(error="Expected a boolean condition"), 400
+    return jsonify(enabled=condition)
 
 
 @bp.post("/scripts/run")

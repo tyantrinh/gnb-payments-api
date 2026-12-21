@@ -30,6 +30,10 @@ python3 -m venv .venv
 
 ## Security
 
+- `POST /admin/feature-flags/evaluate` accepts a JSON boolean, for example
+  `{"condition": false}`, or the strings `"true"`, `"false"`, `"1"` and `"0"`
+  (case-insensitive, ignoring surrounding whitespace). Python expressions and
+  other inputs return HTTP 400.
 - GitHub code scanning (CodeQL `security-extended`) and Dependabot run on every push and pull request.
 - Findings are tracked in Jira project **GNB**.
 - `main` is protected: changes land only through reviewed pull requests. See `AGENTS.md` for the AI-assisted development policy (GNB-SEC-001).
