@@ -28,6 +28,14 @@ python3 -m venv .venv
 | `gnb/routes/admin.py` | Back-office operations |
 | `gnb/services/crypto.py` | Card data encryption and partner TLS |
 
+## Loan amortization
+
+`POST /api/loans/amortization` accepts a finite numeric `principal` and a
+`payment_formula` string of up to 256 characters. For example,
+`{"principal": 1200, "payment_formula": "principal / 12"}` returns `{"payment": 100.0}`.
+Use only `principal`, real numbers, parentheses and `+`, `-`, `*`, `/`, `**`.
+Function calls, invalid arithmetic and non-finite values return HTTP 400.
+
 ## Security
 
 - GitHub code scanning (CodeQL `security-extended`) and Dependabot run on every push and pull request.

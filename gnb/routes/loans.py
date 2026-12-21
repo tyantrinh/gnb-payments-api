@@ -1,4 +1,7 @@
 """Consumer and small-business loan servicing."""
+import ast
+import math
+import operator
 import os
 import subprocess
 
@@ -53,11 +56,51 @@ def loans_by_officer():
     return jsonify(rows(cur))
 
 
+_PAYMENT_OPERATORS = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Div: operator.truediv,
+    ast.Pow: math.pow,
+}
+
+
+def _payment(formula, principal):
+    if not isinstance(formula, str) or len(formula) > 256 or isinstance(principal, bool):
+        raise ValueError
+    principal = float(principal)
+    if not math.isfinite(principal):
+        raise ValueError
+
+    def calculate(node):
+        match node:
+            case ast.Name(id="principal"):
+                return principal
+            case ast.Constant(value=value) if type(value) in (int, float):
+                result = float(value)
+            case ast.UnaryOp(op=ast.USub(), operand=operand):
+                return -calculate(operand)
+            case ast.UnaryOp(op=ast.UAdd(), operand=operand):
+                return calculate(operand)
+            case ast.BinOp(left=left, op=op, right=right) if type(op) in _PAYMENT_OPERATORS:
+                result = _PAYMENT_OPERATORS[type(op)](calculate(left), calculate(right))
+            case _:
+                raise ValueError
+        if not math.isfinite(result):
+            raise ValueError
+        return result
+
+    return calculate(ast.parse(formula.strip(), mode="eval").body)
+
+
 @bp.post("/amortization")
 def amortization_schedule():
-    formula = request.json["payment_formula"]
-    principal = float(request.json["principal"])
-    return jsonify(payment=eval(formula, {"principal": principal}))
+    data = request.json
+    try:
+        payment = _payment(data["payment_formula"], data["principal"])
+    except (KeyError, TypeError, ValueError, SyntaxError, ArithmeticError):
+        return jsonify(error="Invalid payment formula or principal"), 400
+    return jsonify(payment=payment)
 
 
 @bp.post("/risk-score")
