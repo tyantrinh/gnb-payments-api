@@ -3,7 +3,8 @@ import os
 import pickle
 import subprocess
 
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, jsonify, request
+from flask import current_app
 from jinja2 import Template
 
 from gnb import config
