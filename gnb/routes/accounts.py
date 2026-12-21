@@ -45,7 +45,7 @@ def find_by_ssn():
 def set_nickname(account_id):
     nickname = request.json.get("nickname", "")
     db = get_db()
-    db.execute(f"UPDATE accounts SET nickname = '{nickname}' WHERE id = {account_id}")
+    db.execute("UPDATE accounts SET nickname = ? WHERE id = ?", (nickname, account_id))
     db.commit()
     return jsonify(updated=True)
 
