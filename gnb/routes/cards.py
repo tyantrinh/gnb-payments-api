@@ -13,7 +13,10 @@ bp = Blueprint("cards", __name__, url_prefix="/api/cards")
 @bp.get("/lookup")
 def lookup_card():
     last4 = request.args.get("last4", "")
-    cur = get_db().execute(f"SELECT id, customer_id, expiry FROM cards WHERE card_number LIKE '%{last4}'")
+    cur = get_db().execute(
+        "SELECT id, customer_id, expiry FROM cards WHERE card_number LIKE ?",
+        (f"%{last4}",),
+    )
     return jsonify(rows(cur))
 
 
