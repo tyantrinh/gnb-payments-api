@@ -3,9 +3,10 @@ import base64
 import pickle
 
 import requests
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, current_app, jsonify, request
 
 from gnb.db import get_db, rows
+from gnb.services.merchant import merchant_reachable
 
 bp = Blueprint("cards", __name__, url_prefix="/api/cards")
 
@@ -47,9 +48,16 @@ def import_rewards():
 
 @bp.post("/merchant/verify")
 def verify_merchant():
-    merchant_url = request.json["merchant_url"]
-    resp = requests.get(merchant_url, timeout=10)
-    return jsonify(reachable=resp.ok)
+    data = request.get_json(silent=True)
+    requested = data.get("merchant_url") if isinstance(data, dict) else None
+    allowed = current_app.config["MERCHANT_VERIFICATION_URLS"]
+    endpoint = next((url for url in allowed if url == requested), None)
+    if not endpoint:
+        return jsonify(error="merchant destination not allowed"), 400
+    try:
+        return jsonify(reachable=merchant_reachable(endpoint))
+    except ValueError:
+        return jsonify(error="merchant destination not allowed"), 400
 
 
 @bp.post("/disputes/evidence")

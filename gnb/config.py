@@ -1,6 +1,7 @@
 """Application configuration for the GNB Payments API."""
 import os
 
+MERCHANT_VERIFICATION_URLS = os.environ.get("GNB_MERCHANT_VERIFICATION_URLS", "").split()
 DATABASE = os.environ.get("GNB_DATABASE", os.path.join(os.path.dirname(__file__), "..", "gnb.sqlite3"))
 STATEMENTS_DIR = os.environ.get("GNB_STATEMENTS_DIR", "/var/gnb/statements")
 UPLOAD_DIR = os.environ.get("GNB_UPLOAD_DIR", "/var/gnb/uploads")
