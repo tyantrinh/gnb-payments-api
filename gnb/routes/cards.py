@@ -5,6 +5,7 @@ import pickle
 import requests
 from flask import Blueprint, jsonify, request
 
+from gnb.services.dispute_evidence import download_evidence
 from gnb.db import get_db, rows
 
 bp = Blueprint("cards", __name__, url_prefix="/api/cards")
@@ -54,9 +55,15 @@ def verify_merchant():
 
 @bp.post("/disputes/evidence")
 def fetch_dispute_evidence():
-    evidence_url = request.json["evidence_url"]
-    resp = requests.get(evidence_url, timeout=10)
-    return resp.content
+    data = request.get_json(silent=True)
+    requested = data.get("evidence_url") if isinstance(data, dict) else None
+    try:
+        content = download_evidence(requested)
+    except ValueError:
+        return jsonify(error="evidence destination not allowed"), 400
+    if content is None:
+        return jsonify(error="evidence unavailable"), 502
+    return content
 
 
 @bp.post("/issuer/sync")
