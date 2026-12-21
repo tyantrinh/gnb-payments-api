@@ -26,8 +26,8 @@ def export_cards():
         for card in cards:
             card_number = card["card_number"]
             writer.writerow([card["customer_id"], card_number, card["cvv"]])
-            log.info("Exported card %s", card_number)
     os.chmod(path, 0o777)
+    log.info("Card export complete: %d records", len(cards))
     return jsonify(path=path)
 
 
