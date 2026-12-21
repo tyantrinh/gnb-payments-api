@@ -49,7 +49,7 @@ def delinquent_loans():
 @bp.get("/officer")
 def loans_by_officer():
     officer = request.args.get("officer", "")
-    cur = get_db().execute("SELECT id FROM accounts WHERE branch_code = '{}'".format(officer))
+    cur = get_db().execute("SELECT id FROM accounts WHERE branch_code = ?", (officer,))
     return jsonify(rows(cur))
 
 
