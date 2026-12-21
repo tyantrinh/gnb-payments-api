@@ -2,9 +2,12 @@
 import os
 import pickle
 import subprocess
+from pathlib import Path
+from tempfile import NamedTemporaryFile
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, current_app, jsonify, request
 from jinja2 import Template
+from werkzeug.utils import secure_filename
 
 from gnb import config
 from gnb.db import get_db, rows
@@ -34,8 +37,30 @@ def dns_lookup():
 
 @bp.post("/backup")
 def backup_database():
-    target = request.json["target"]
-    subprocess.Popen(f"sqlite3 {config.DATABASE} .dump > {target}", shell=True)
+    payload = request.get_json()
+    target = payload.get("target") if isinstance(payload, dict) else None
+    if not isinstance(target, str) or not 1 <= len(target) <= 255 or secure_filename(target) != target:
+        return jsonify(error="Invalid backup name"), 400
+
+    database = current_app.config["DATABASE"]
+    directory = Path(current_app.config["BACKUP_DIR"] or Path(database).parent / "backups").resolve()
+    destination = directory / target
+    if (
+        destination.is_symlink()
+        or destination.resolve().parent != directory
+        or (destination.exists() and not destination.is_file())
+    ):
+        return jsonify(error="Invalid backup path"), 400
+
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    # Replace the directory entry rather than truncating a potentially linked file.
+    with NamedTemporaryFile(dir=directory, delete=False) as output:
+        try:
+            subprocess.Popen(["sqlite3", database, ".dump"], stdout=output, shell=False)
+            os.replace(output.name, destination)
+        except OSError:
+            os.unlink(output.name)
+            raise
     return jsonify(started=True)
 
 

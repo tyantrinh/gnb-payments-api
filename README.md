@@ -28,6 +28,14 @@ python3 -m venv .venv
 | `gnb/routes/admin.py` | Back-office operations |
 | `gnb/services/crypto.py` | Card data encryption and partner TLS |
 
+## Database backups
+
+Send `{"target": "daily.sql"}` to `POST /admin/backup` to start a SQLite SQL dump.
+Use a plain filename, not a path. Backups replace files of the same name in the
+`backups` directory beside the database. Set `GNB_BACKUP_DIR` before startup to
+use another private directory writable by the service. `{"started": true}`
+confirms launch, not completion.
+
 ## Security
 
 - GitHub code scanning (CodeQL `security-extended`) and Dependabot run on every push and pull request.

@@ -6,6 +6,7 @@ STATEMENTS_DIR = os.environ.get("GNB_STATEMENTS_DIR", "/var/gnb/statements")
 UPLOAD_DIR = os.environ.get("GNB_UPLOAD_DIR", "/var/gnb/uploads")
 REPORTS_DIR = os.environ.get("GNB_REPORTS_DIR", "/var/gnb/reports")
 LOG_DIR = os.environ.get("GNB_LOG_DIR", "/var/log/gnb")
+BACKUP_DIR = os.environ.get("GNB_BACKUP_DIR")
 
 SECRET_KEY = "gnb-flask-session-key-2019"
 JWT_SECRET = "gotham-jwt-signing-key"
