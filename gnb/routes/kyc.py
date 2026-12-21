@@ -15,7 +15,7 @@ SANCTIONS_XML = os.path.join(os.path.dirname(__file__), "..", "data", "sanctions
 
 @bp.post("/documents/xml")
 def ingest_kyc_xml():
-    parser = etree.XMLParser(resolve_entities=True, no_network=False)
+    parser = etree.XMLParser(resolve_entities=False, no_network=True)
     doc = etree.fromstring(request.get_data(), parser=parser)
     return jsonify(root=doc.tag)
 
