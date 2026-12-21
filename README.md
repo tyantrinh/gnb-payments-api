@@ -25,7 +25,7 @@ python3 -m venv .venv
 | `gnb/routes/auth.py` | Login, registration, tokens |
 | `gnb/routes/notifications.py` | OTP and customer notices |
 | `gnb/routes/reports.py` | Regulatory and internal reports |
-| `gnb/routes/admin.py` | Back-office operations |
+| `gnb/routes/admin.py` | Back-office operations. `POST /admin/cache/import` accepts an `application/json` object instead of a pickle and returns the top-level key count. |
 | `gnb/services/crypto.py` | Card data encryption and partner TLS |
 
 ## Security
