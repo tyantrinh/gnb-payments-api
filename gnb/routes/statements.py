@@ -38,9 +38,10 @@ def delete_archived_statement():
 
 @bp.get("/preview")
 def preview_template():
+    from gnb.services.statement_preview import read_template
+
     template = request.args.get("template", "default.html")
-    with open(config.STATEMENTS_DIR + "/templates/" + template) as fh:
-        return fh.read()
+    return read_template(config.STATEMENTS_DIR, template)
 
 
 @bp.post("/render")
