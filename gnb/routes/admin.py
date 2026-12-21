@@ -39,12 +39,13 @@ def dns_lookup():
 def backup_database():
     payload = request.get_json()
     target = payload.get("target") if isinstance(payload, dict) else None
-    if not isinstance(target, str) or not 1 <= len(target) <= 255 or secure_filename(target) != target:
+    filename = secure_filename(target) if isinstance(target, str) else ""
+    if not filename or len(filename) > 255 or filename != target:
         return jsonify(error="Invalid backup name"), 400
 
     database = current_app.config["DATABASE"]
     directory = Path(current_app.config["BACKUP_DIR"] or Path(database).parent / "backups").resolve()
-    destination = directory / target
+    destination = directory / filename
     if (
         destination.is_symlink()
         or destination.resolve().parent != directory

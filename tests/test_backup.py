@@ -20,6 +20,19 @@ def test_backup_rejects_unsafe_names(client, backup_dir, target):
     assert not backup_dir.exists()
 
 
+def test_backup_rejects_name_that_normalizes_to_existing_file(client, backup_dir):
+    backup_dir.mkdir()
+    existing = backup_dir / "daily.sql"
+    existing.write_text("original")
+
+    with patch("subprocess.Popen") as launch:
+        response = client.post("/admin/backup", json={"target": " daily.sql "})
+
+    assert response.status_code == 400
+    launch.assert_not_called()
+    assert existing.read_text() == "original"
+
+
 def test_backup_rejects_symlinks(client, backup_dir, tmp_path):
     backup_dir.mkdir()
     outside = tmp_path / "outside.sql"
