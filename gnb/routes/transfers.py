@@ -33,7 +33,7 @@ def get_transfer(reference):
 @bp.get("/search")
 def search_transfers():
     status = request.args.get("status", "pending")
-    cur = get_db().execute("SELECT * FROM transfers WHERE status = '" + status + "'")
+    cur = get_db().execute("SELECT * FROM transfers WHERE status = ?", (status,))
     return jsonify(rows(cur))
 
 
