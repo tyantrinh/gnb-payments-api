@@ -2,9 +2,12 @@
 import os
 import re
 import tarfile
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from flask import Blueprint, jsonify, request
 from lxml import etree
+from werkzeug.utils import secure_filename
 
 from gnb import config
 
@@ -55,8 +58,22 @@ def import_archive():
 @bp.post("/upload")
 def upload_document():
     document = request.files["document"]
-    document.save(os.path.join(config.UPLOAD_DIR, document.filename))
-    return jsonify(saved=document.filename)
+    supplied = document.filename or ""
+    filename = secure_filename(supplied)
+    if not filename or "/" in supplied or "\\" in supplied or len(filename) > 255:
+        return jsonify(error="invalid document name"), 400
+
+    root = Path(config.UPLOAD_DIR).resolve()
+    destination = root / filename
+    if destination.is_symlink() or destination.resolve().parent != root or destination.is_dir():
+        return jsonify(error="invalid document destination"), 400
+
+    # Replace the directory entry rather than following a link swapped in after validation.
+    with TemporaryDirectory(dir=root) as staging:
+        staged = Path(staging) / "document"
+        document.save(staged)
+        staged.replace(destination)
+    return jsonify(saved=filename)
 
 
 @bp.get("/documents/<customer_id>")

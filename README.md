@@ -11,6 +11,13 @@ python3 -m venv .venv
 .venv/bin/python wsgi.py   # http://localhost:8080/health
 ```
 
+## KYC document uploads
+
+Send a single filename, not a path, in the multipart `document` field of `POST /api/kyc/upload`.
+Use the returned `saved` name: for example, `proof of address.pdf` becomes `proof_of_address.pdf`.
+Uploading the same stored name replaces the previous file. Invalid names and destinations
+that are directories or symbolic links return HTTP 400.
+
 ## Layout
 
 | Path | Purpose |
