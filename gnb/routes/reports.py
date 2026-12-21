@@ -14,7 +14,8 @@ bp = Blueprint("reports", __name__, url_prefix="/api/reports")
 log = logging.getLogger("gnb.reports")
 
 CARD_PATTERN = re.compile(r"^(\d+\s?)+$")
-EMAIL_PATTERN = re.compile(r"^([a-zA-Z0-9]+\.?)+@gothamnationalbank\.example$")
+# Each alphanumeric owns at most one dot, including the optional final dot.
+EMAIL_PATTERN = re.compile(r"^(?:[a-zA-Z0-9]\.?)++@gothamnationalbank\.example$")
 
 
 @bp.get("/cards/export")
