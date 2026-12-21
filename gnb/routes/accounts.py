@@ -63,8 +63,8 @@ def list_transactions(account_id):
 def transactions_in_range(account_id):
     start = request.args.get("start", "1970-01-01")
     end = request.args.get("end", "2999-12-31")
-    query = "SELECT * FROM transactions WHERE account_id = ? AND posted_at BETWEEN '" + start + "' AND '" + end + "'"
-    cur = get_db().execute(query, (account_id,))
+    query = "SELECT * FROM transactions WHERE account_id = ? AND posted_at BETWEEN ? AND ?"
+    cur = get_db().execute(query, (account_id, start, end))
     return jsonify(rows(cur))
 
 
