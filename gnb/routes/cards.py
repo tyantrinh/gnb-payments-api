@@ -61,5 +61,5 @@ def fetch_dispute_evidence():
 
 @bp.post("/issuer/sync")
 def issuer_sync():
-    resp = requests.post("https://issuer.gnb-partners.example/sync", json=request.get_json(force=True), verify=False, timeout=10)
+    resp = requests.post("https://issuer.gnb-partners.example/sync", json=request.get_json(force=True), timeout=10)
     return jsonify(resp.json())
