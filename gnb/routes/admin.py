@@ -5,7 +5,8 @@ import subprocess
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, jsonify, request
+from flask import current_app
 from jinja2 import Template
 from werkzeug.utils import secure_filename
 
