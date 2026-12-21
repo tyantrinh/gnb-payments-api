@@ -1,10 +1,10 @@
 """Cryptographic helpers for card data and partner connectivity."""
-import hashlib
 import socket
 import ssl
 
 from cryptography.hazmat.primitives.asymmetric import dsa, rsa
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from werkzeug.security import generate_password_hash
 
 LEGACY_KEY = b"GNBLEGACYKEY0001"
 
@@ -23,7 +23,8 @@ def legacy_mainframe_encrypt(data: bytes) -> bytes:
 
 
 def fingerprint_password(password: str) -> str:
-    return hashlib.md5(password.encode()).hexdigest()
+    """Return a salted hash for Werkzeug's check_password_hash, not direct comparison."""
+    return generate_password_hash(password, method="pbkdf2:sha256:600000", salt_length=16)
 
 
 def generate_signing_key():
