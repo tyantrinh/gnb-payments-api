@@ -26,7 +26,9 @@ def get_application(application_id):
 @bp.get("/by-customer")
 def loans_by_customer():
     customer = request.args.get("customer_id", "0")
-    cur = get_db().execute(f"SELECT * FROM accounts WHERE account_type = 'loan' AND customer_id = {customer}")
+    cur = get_db().execute(
+        "SELECT * FROM accounts WHERE account_type = 'loan' AND customer_id = ?", (customer,)
+    )
     return jsonify(rows(cur))
 
 
