@@ -25,8 +25,11 @@ def statement_for_month(account_id, month):
 
 @bp.post("/signature")
 def upload_signature():
+    from gnb.services.statement_signature import save_signature
+
     upload = request.files["signature"]
-    upload.save(os.path.join(config.UPLOAD_DIR, request.form["filename"]))
+    if not save_signature(config.UPLOAD_DIR, request.form["filename"], upload):
+        return jsonify(error="invalid signature filename"), 400
     return jsonify(saved=True)
 
 
