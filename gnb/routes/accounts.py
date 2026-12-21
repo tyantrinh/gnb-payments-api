@@ -10,7 +10,8 @@ bp = Blueprint("accounts", __name__, url_prefix="/api/accounts")
 def search_by_name():
     name = request.args.get("name", "")
     cur = get_db().execute(
-        f"SELECT id, first_name, last_name FROM customers WHERE last_name LIKE '%{name}%'"
+        "SELECT id, first_name, last_name FROM customers WHERE last_name LIKE ?",
+        (f"%{name}%",),
     )
     return jsonify(rows(cur))
 
