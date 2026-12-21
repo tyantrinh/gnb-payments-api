@@ -22,7 +22,7 @@ def ingest_kyc_xml():
 
 @bp.post("/aml/report")
 def ingest_aml_report():
-    parser = etree.XMLParser(resolve_entities=True)
+    parser = etree.XMLParser(resolve_entities=False, no_network=True)
     doc = etree.fromstring(request.files["report"].read(), parser=parser)
     return jsonify(entries=len(doc))
 
