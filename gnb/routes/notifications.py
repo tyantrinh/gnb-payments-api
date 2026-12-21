@@ -10,9 +10,10 @@ log = logging.getLogger("gnb.notifications")
 
 @bp.post("/otp/send")
 def send_otp():
-    phone = request.json["phone"]
-    password = request.json["one_time_password"]
-    log.info("Sending OTP to %s: password=%s", phone, password)
+    # Keep both fields required without passing their values to the logger.
+    _phone = request.json["phone"]
+    _password = request.json["one_time_password"]
+    log.info("Sending OTP")
     return jsonify(sent=True)
 
 
