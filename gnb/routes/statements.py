@@ -4,7 +4,8 @@ import subprocess
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, jsonify, request
+from flask import current_app
 from werkzeug.utils import secure_filename
 
 from gnb import config
