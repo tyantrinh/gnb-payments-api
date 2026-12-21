@@ -32,7 +32,9 @@ def upload_signature():
 
 @bp.delete("/archive")
 def delete_archived_statement():
-    os.remove(os.path.join(config.STATEMENTS_DIR, "archive", request.args["path"]))
+    from gnb.services.statement_deletion import delete_statement
+
+    delete_statement(config.STATEMENTS_DIR, request.args["path"])
     return jsonify(deleted=True)
 
 
