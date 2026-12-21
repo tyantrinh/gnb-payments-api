@@ -53,7 +53,7 @@ def biller_status(biller_id):
 @bp.post("/cards/authorize")
 def authorize_card():
     payload = request.get_json(force=True)
-    resp = requests.post(config.CARD_NETWORK_URL, json=payload, verify=False, timeout=10)
+    resp = requests.post(config.CARD_NETWORK_URL, json=payload, timeout=10)
     return jsonify(resp.json())
 
 
