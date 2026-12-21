@@ -1,8 +1,10 @@
 """Consumer and small-business loan servicing."""
 import os
 import subprocess
+from pathlib import Path
 
 from flask import Blueprint, jsonify, request
+from werkzeug.utils import secure_filename
 
 from gnb import config
 from gnb.db import get_db, rows
@@ -77,8 +79,23 @@ def credit_pull():
 
 @bp.post("/documents/sign")
 def sign_loan_document():
-    document = request.json["document"]
-    subprocess.run(f"/opt/gnb/bin/esign {document}", shell=True, check=False)
+    payload = request.get_json()
+    document = payload.get("document") if isinstance(payload, dict) else None
+    name = secure_filename(document) if isinstance(document, str) else ""
+    if not name or name != document or name.startswith("-") or len(name) > 255:
+        return jsonify(error="Invalid document name"), 400
+
+    directory = Path(config.UPLOAD_DIR).resolve() / "loans"
+    path = directory / name
+    if directory.is_symlink() or path.is_symlink() or path.resolve().parent != directory:
+        return jsonify(error="Invalid document path"), 400
+    if not path.is_file():
+        return jsonify(error="Document not found"), 404
+
+    try:
+        subprocess.run(["/opt/gnb/bin/esign", str(path)], shell=False, check=True)
+    except (OSError, subprocess.CalledProcessError):
+        return jsonify(signed=False), 502
     return jsonify(signed=True)
 
 
