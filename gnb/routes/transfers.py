@@ -5,7 +5,8 @@ import pickle
 import uuid
 from math import isfinite
 
-from flask import Blueprint, json, jsonify, request
+from flask import Blueprint, jsonify, request
+from flask import json
 
 from gnb.db import get_db, rows
 
