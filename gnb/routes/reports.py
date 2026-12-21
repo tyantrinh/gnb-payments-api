@@ -69,8 +69,9 @@ def share_report():
 
 @bp.post("/publish")
 def publish_report():
-    path = os.path.join(config.REPORTS_DIR, request.json["name"])
-    with open(path, "w") as fh:
+    from gnb.services.report_publishing import open_report
+
+    with open_report(config.REPORTS_DIR, request.json["name"]) as (path, fh):
         fh.write(request.json.get("content", ""))
     os.chmod(path, 0o777)
     return jsonify(published=path)
