@@ -34,6 +34,12 @@ python3 -m venv .venv
 - Findings are tracked in Jira project **GNB**.
 - `main` is protected: changes land only through reviewed pull requests. See `AGENTS.md` for the AI-assisted development policy (GNB-SEC-001).
 
+## Notice previews
+
+`POST /admin/notices/preview` accepts form field `body` as plain text. Only the
+`{{ bank }}` placeholder expands to `Gotham National Bank`. HTML and other
+template expressions display as text.
+
 ---
 
 Gotham National Bank is fictional. This repository is a demonstration codebase that intentionally contains vulnerabilities. Do not deploy it.

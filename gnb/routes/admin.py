@@ -1,10 +1,10 @@
 """Back-office administration endpoints."""
 import os
 import pickle
+import re
 import subprocess
 
-from flask import Blueprint, jsonify, request
-from jinja2 import Template
+from flask import Blueprint, jsonify, render_template_string, request
 
 from gnb import config
 from gnb.db import get_db, rows
@@ -53,8 +53,8 @@ def run_script():
 
 @bp.post("/notices/preview")
 def preview_notice():
-    body = request.form["body"]
-    return Template(body).render(bank="Gotham National Bank")
+    body = re.sub(r"\{\{\s*bank\s*\}\}", "Gotham National Bank", request.form["body"])
+    return render_template_string("{{ body }}", body=body)
 
 
 @bp.get("/logs")
