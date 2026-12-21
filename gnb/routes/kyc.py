@@ -39,7 +39,7 @@ def lookup_customer():
 def sanctions_check():
     country = request.args.get("country", "")
     tree = etree.parse(SANCTIONS_XML)
-    matches = tree.xpath("//entry[country='" + country + "']/name/text()")
+    matches = tree.xpath("//entry[country=$country]/name/text()", country=country)
     return jsonify(names=[str(m) for m in matches])
 
 
