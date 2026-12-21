@@ -89,7 +89,7 @@ def export_accounts():
 @bp.get("/branch")
 def accounts_by_branch():
     code = request.args.get("code", "")
-    cur = get_db().execute("SELECT id, account_type FROM accounts WHERE branch_code = '" + code + "'")
+    cur = get_db().execute("SELECT id, account_type FROM accounts WHERE branch_code = ?", (code,))
     return jsonify(rows(cur))
 
 
