@@ -1,5 +1,6 @@
 """Consumer and small-business loan servicing."""
 import os
+import re
 import subprocess
 
 from flask import Blueprint, jsonify, request
@@ -70,9 +71,23 @@ def risk_score():
 
 @bp.post("/credit-pull")
 def credit_pull():
-    ssn = request.json["ssn"]
-    output = subprocess.check_output(f"/opt/gnb/bin/credit-bureau-client --ssn {ssn}", shell=True)
-    return jsonify(report=output.decode())
+    payload = request.get_json()
+    ssn = payload.get("ssn") if isinstance(payload, dict) else None
+    if isinstance(ssn, int):
+        ssn = str(ssn)
+    if not isinstance(ssn, str) or not re.fullmatch(r"[0-9]{9}|[0-9]{3}-[0-9]{2}-[0-9]{4}", ssn):
+        return jsonify(error="Invalid SSN format"), 400
+
+    # The client error stream and command exceptions can include the SSN.
+    try:
+        output = subprocess.check_output(
+            ["/opt/gnb/bin/credit-bureau-client", "--ssn", ssn],
+            shell=False,
+            stderr=subprocess.DEVNULL,
+        )
+        return jsonify(report=output.decode())
+    except (OSError, subprocess.CalledProcessError, UnicodeDecodeError):
+        return jsonify(error="Credit report unavailable"), 502
 
 
 @bp.post("/documents/sign")
