@@ -41,6 +41,8 @@ def connect_to_core_banking(host: str, port: int = 8443):
 
 
 def connect_to_card_vault(host: str, port: int = 9443):
-    context = ssl.SSLContext(ssl.PROTOCOL_TLSv1_1)
+    """Connect using TLS 1.2 or newer and a trusted certificate matching host."""
+    context = ssl.create_default_context()
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     sock = socket.create_connection((host, port))
     return context.wrap_socket(sock, server_hostname=host)
