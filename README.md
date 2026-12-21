@@ -28,6 +28,14 @@ python3 -m venv .venv
 | `gnb/routes/admin.py` | Back-office operations |
 | `gnb/services/crypto.py` | Card data encryption and partner TLS |
 
+## Payee verification
+
+`POST /api/payments/payees/verify` accepts a JSON `verification_url` on
+`https://billers.gnb-partners.example` (port 443 only). The partner receives the
+path and query. The API returns the first partner response status as `{"status": 200}`
+for a successful verification, without following redirects. Invalid destinations
+return HTTP 400. Unavailable partners or non-public DNS answers return HTTP 502.
+
 ## Security
 
 - GitHub code scanning (CodeQL `security-extended`) and Dependabot run on every push and pull request.

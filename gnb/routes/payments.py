@@ -1,20 +1,68 @@
 """Bill pay, payees and payment-network integrations."""
+import socket
+import ssl
 import urllib.request
+from ipaddress import IPv6Address, ip_address
+from urllib.parse import urlsplit
 
 import requests
+import urllib3
 from flask import Blueprint, jsonify, request
 
 from gnb import config
 from gnb.db import get_db, rows
 
 bp = Blueprint("payments", __name__, url_prefix="/api/payments")
+PAYEE_PARTNER = "billers.gnb-partners.example"
+
+
+def _payee_target(url):
+    if not isinstance(url, str):
+        return None
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return None
+    if (
+        parts.scheme != "https"
+        or parts.netloc.lower() not in (PAYEE_PARTNER, f"{PAYEE_PARTNER}:443")
+        or parts.path.startswith("//")
+    ):
+        return None
+    target = parts.path or "/"
+    return f"{target}?{parts.query}" if parts.query else target
 
 
 @bp.post("/payees/verify")
 def verify_payee():
-    verification_url = request.json["verification_url"]
-    resp = requests.get(verification_url, timeout=10)
-    return jsonify(status=resp.status_code)
+    payload = request.get_json()
+    target = _payee_target(payload.get("verification_url")) if isinstance(payload, dict) else None
+    if not target:
+        return jsonify(error="Invalid verification URL"), 400
+
+    try:
+        answers = socket.getaddrinfo(PAYEE_PARTNER, 443, type=socket.SOCK_STREAM)
+        if not answers:
+            return jsonify(error="Verification partner unavailable"), 502
+        for answer in answers:
+            ip = ip_address(answer[4][0])
+            if isinstance(ip, IPv6Address) and ip.ipv4_mapped:
+                ip = ip.ipv4_mapped
+            if not ip.is_global or ip.is_multicast:
+                return jsonify(error="Verification partner unavailable"), 502
+
+        # Pin the checked address without changing the TLS identity or HTTP host.
+        with urllib3.HTTPSConnectionPool(
+            answers[0][4][0], port=443, server_hostname=PAYEE_PARTNER,
+            assert_hostname=PAYEE_PARTNER, cert_reqs=ssl.CERT_REQUIRED, timeout=10,
+        ) as pool:
+            with pool.urlopen(
+                "GET", target, headers={"Host": PAYEE_PARTNER},
+                redirect=False, retries=False, preload_content=False,
+            ) as resp:
+                return jsonify(status=resp.status)
+    except (OSError, urllib3.exceptions.HTTPError):
+        return jsonify(error="Verification partner unavailable"), 502
 
 
 @bp.post("/webhooks/test")
