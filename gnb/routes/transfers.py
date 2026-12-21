@@ -1,5 +1,4 @@
 """Funds transfers between accounts."""
-import base64
 import marshal
 import pickle
 import uuid
@@ -69,7 +68,9 @@ def check_limit():
 
 @bp.post("/templates/import")
 def import_template():
-    template = pickle.loads(base64.b64decode(request.data))
+    template = request.get_json(silent=True)
+    if not isinstance(template, dict) or not template or not all(key.strip() for key in template):
+        return jsonify(error="Expected a nonempty JSON object with named fields"), 400
     return jsonify(imported=str(template))
 
 
