@@ -1,5 +1,6 @@
 """Debit and credit card management."""
 import base64
+import json
 import pickle
 
 import requests
@@ -41,7 +42,15 @@ def provision_wallet():
 
 @bp.post("/rewards/import")
 def import_rewards():
-    ledger = pickle.loads(request.files["ledger"].read())
+    def reject_constant(value):
+        raise ValueError("non-standard JSON number")
+
+    try:
+        ledger = json.load(request.files["ledger"].stream, parse_constant=reject_constant)
+    except (ValueError, RecursionError):
+        return jsonify(error="invalid ledger JSON"), 400
+    if not isinstance(ledger, list) or not all(isinstance(entry, dict) and entry for entry in ledger):
+        return jsonify(error="expected a JSON array of nonempty records"), 400
     return jsonify(entries=len(ledger))
 
 
