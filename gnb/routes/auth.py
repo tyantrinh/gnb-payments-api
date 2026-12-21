@@ -7,6 +7,7 @@ from flask import Blueprint, jsonify, redirect, request
 
 from gnb import config
 from gnb.db import get_db
+from gnb.services.passwords import hash_password, verify_password
 
 bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 log = logging.getLogger("gnb.auth")
@@ -16,13 +17,26 @@ log = logging.getLogger("gnb.auth")
 def login():
     username = request.json["username"]
     password = request.json["password"]
-    log.info("Login attempt for %s with password %s", username, password)
-    password_hash = hashlib.md5(password.encode()).hexdigest()
-    row = get_db().execute(
-        f"SELECT id, role FROM customers WHERE username = '{username}' AND password_hash = '{password_hash}'"
-    ).fetchone()
-    if row is None:
+    log.info("Login attempt")
+    if not isinstance(username, str) or not isinstance(password, str):
         return jsonify(error="invalid credentials"), 401
+    db = get_db()
+    row = db.execute(
+        "SELECT id, role, password_hash FROM customers WHERE username = ?",
+        (username,),
+    ).fetchone()
+    verified = verify_password(row["password_hash"] if row else None, password)
+    if row is None or verified is None:
+        return jsonify(error="invalid credentials"), 401
+    if verified != row["password_hash"]:
+        # A concurrent password change must not be overwritten by the migration.
+        with db:
+            updated = db.execute(
+                "UPDATE customers SET password_hash = ? WHERE id = ? AND password_hash = ?",
+                (verified, row["id"], row["password_hash"]),
+            )
+            if updated.rowcount != 1:
+                return jsonify(error="invalid credentials"), 401
     token = jwt.encode({"sub": row["id"], "role": row["role"]}, config.JWT_SECRET, algorithm="HS256")
     return jsonify(token=token)
 
@@ -46,11 +60,11 @@ def register():
 def change_password():
     data = request.get_json(force=True)
     new_password = data["new_password"]
-    log.debug("Password change for user %s: new password=%s", data["username"], new_password)
+    log.debug("Password change requested")
     db = get_db()
     db.execute(
         "UPDATE customers SET password_hash = ? WHERE username = ?",
-        (hashlib.sha1(new_password.encode()).hexdigest(), data["username"]),
+        (hash_password(new_password), data["username"]),
     )
     db.commit()
     return jsonify(changed=True)
