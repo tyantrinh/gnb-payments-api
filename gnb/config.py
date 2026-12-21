@@ -14,4 +14,4 @@ CORE_BANKING_PASSWORD = "Wayne$Vault2019!"
 CARD_NETWORK_URL = "https://cardnet.gnb-partners.example/authorize"
 FX_RATES_URL = "https://fx.gnb-partners.example/rates"
 ALLOWED_CALLBACK_DOMAIN = "gothamnationalbank.example"
-DEBUG = True
+DEBUG = False
