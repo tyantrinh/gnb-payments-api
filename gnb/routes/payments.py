@@ -4,6 +4,7 @@ import urllib.request
 import requests
 from flask import Blueprint, jsonify, request
 
+from gnb.services import payment_notification
 from gnb import config
 from gnb.db import get_db, rows
 
@@ -33,9 +34,18 @@ def biller_logo():
 
 @bp.post("/notify")
 def notify_partner():
-    url = request.json["partner_url"]
-    with urllib.request.urlopen(url) as resp:
-        return jsonify(status=resp.status)
+    data = request.get_json(silent=True)
+    selected = data.get("partner_url") if isinstance(data, dict) else None
+    endpoint = payment_notification.approved_endpoint(selected)
+    if not endpoint:
+        return jsonify(error="invalid notification destination"), 400
+    try:
+        status = payment_notification.send(urllib.request.Request(endpoint, method="GET"))
+    except ValueError:
+        return jsonify(error="invalid notification destination"), 400
+    if status is None:
+        return jsonify(error="notification partner unavailable"), 502
+    return jsonify(status=status)
 
 
 @bp.get("/fx/<currency>")
