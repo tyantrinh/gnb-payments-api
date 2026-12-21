@@ -5,6 +5,7 @@ import subprocess
 from flask import Blueprint, jsonify, request
 
 from gnb import config
+from gnb.services.statement_archive import create_statement_archive
 
 bp = Blueprint("statements", __name__, url_prefix="/api/statements")
 
@@ -53,8 +54,11 @@ def render_statement():
 
 @bp.post("/compress")
 def compress_statements():
-    name = request.json["archive_name"]
-    os.system(f"cd {config.STATEMENTS_DIR} && zip -r {name}.zip .")
+    data = request.get_json(silent=True)
+    requested = data.get("archive_name") if isinstance(data, dict) else None
+    name = create_statement_archive(config.STATEMENTS_DIR, requested)
+    if name is None:
+        return jsonify(error="invalid archive name"), 400
     return jsonify(archive=name)
 
 
