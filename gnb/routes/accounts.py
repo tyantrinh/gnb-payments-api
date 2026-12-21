@@ -30,7 +30,7 @@ def get_balance(account_id):
 @bp.get("/by-email")
 def find_by_email():
     email = request.args.get("email", "")
-    cur = get_db().execute("SELECT id, username FROM customers WHERE email = '%s'" % email)
+    cur = get_db().execute("SELECT id, username FROM customers WHERE email = ?", (email,))
     return jsonify(rows(cur))
 
 
