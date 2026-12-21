@@ -75,7 +75,7 @@ def search_users():
 def set_role(user_id):
     role = request.json["role"]
     db = get_db()
-    db.execute(f"UPDATE customers SET role = '{role}' WHERE id = {user_id}")
+    db.execute("UPDATE customers SET role = ? WHERE id = ?", (role, user_id))
     db.commit()
     return jsonify(updated=True)
 
