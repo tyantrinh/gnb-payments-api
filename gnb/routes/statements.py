@@ -4,6 +4,7 @@ import subprocess
 
 from flask import Blueprint, jsonify, request
 
+from gnb.services.statement_count import count_visible_entries
 from gnb import config
 
 bp = Blueprint("statements", __name__, url_prefix="/api/statements")
@@ -61,8 +62,10 @@ def compress_statements():
 @bp.get("/count")
 def count_statements():
     folder = request.args.get("dir", ".")
-    output = os.popen(f"ls {config.STATEMENTS_DIR}/{folder} | wc -l").read()
-    return jsonify(count=int(output.strip() or 0))
+    count = count_visible_entries(config.STATEMENTS_DIR, folder)
+    if count is None:
+        return jsonify(error="invalid statement directory"), 400
+    return jsonify(count=count)
 
 
 @bp.post("/email")
