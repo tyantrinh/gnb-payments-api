@@ -4,7 +4,8 @@ import pickle
 import subprocess
 from pathlib import Path
 
-from flask import Blueprint, abort, jsonify, request
+from flask import Blueprint, jsonify, request
+from flask import abort
 from jinja2 import Template
 from werkzeug.utils import secure_filename
 
