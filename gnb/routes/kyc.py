@@ -1,6 +1,5 @@
 """Know-your-customer (KYC) and AML document processing."""
 import os
-import re
 import tarfile
 
 from flask import Blueprint, jsonify, request
@@ -70,5 +69,5 @@ def get_document(customer_id):
 def watchlist_search():
     pattern = request.args.get("pattern", "")
     with open(SANCTIONS_XML) as fh:
-        hits = [line for line in fh if re.search(pattern, line)]
-    return jsonify(hits=len(hits))
+        hits = sum(1 for line in fh if pattern in line)
+    return jsonify(hits=hits)
