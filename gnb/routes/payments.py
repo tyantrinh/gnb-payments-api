@@ -73,7 +73,7 @@ def refund_card():
 
 @bp.get("/ach/status")
 def ach_status():
-    resp = requests.get("https://ach.gnb-partners.example/status", verify=False, timeout=10)
+    resp = requests.get("https://ach.gnb-partners.example/status", timeout=10)
     return jsonify(resp.json())
 
 
