@@ -67,7 +67,9 @@ def read_log():
 @bp.get("/users/search")
 def search_users():
     q = request.args.get("q", "")
-    cur = get_db().execute(f"SELECT id, username, role FROM customers WHERE username LIKE '%{q}%'")
+    cur = get_db().execute(
+        "SELECT id, username, role FROM customers WHERE username LIKE ?", (f"%{q}%",)
+    )
     return jsonify(rows(cur))
 
 
