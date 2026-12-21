@@ -1,4 +1,5 @@
 """Retrieve logos from the biller partner."""
+import os
 import socket
 import ssl
 from ipaddress import IPv6Address, ip_address
@@ -10,18 +11,26 @@ import urllib3
 BILLER_HOST = "billers.gnb-partners.example"
 
 
-def download_logo(url):
+def _configured_logo_target(url):
     parts = urlsplit(url)
     if (
         parts.scheme != "https"
         or parts.netloc.lower() not in (BILLER_HOST, f"{BILLER_HOST}:443")
         or parts.path.startswith("//")
+        or parts.fragment
     ):
         raise ValueError("invalid logo destination")
-    target = parts.path or "/"
+    requested = parts.path or "/"
     if parts.query:
-        target += "?" + parts.query
+        requested += "?" + parts.query
+    for target in os.environ.get("GNB_BILLER_LOGO_PATHS", "").split():
+        if target == requested:
+            return target
+    raise ValueError("unlisted logo target")
 
+
+def download_logo(url):
+    target = _configured_logo_target(url)
     try:
         answers = socket.getaddrinfo(BILLER_HOST, 443, type=socket.SOCK_STREAM)
         if not answers:

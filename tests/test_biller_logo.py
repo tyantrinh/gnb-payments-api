@@ -11,7 +11,8 @@ LOGO = f"https://{HOST}/logos/store.png?size=small"
 
 
 @pytest.fixture
-def logo_network():
+def logo_network(monkeypatch):
+    monkeypatch.setenv("GNB_BILLER_LOGO_PATHS", "/logo.png /logos/store.png?size=small")
     with (
         patch("requests.get") as direct,
         patch("socket.getaddrinfo") as resolve,
@@ -42,6 +43,22 @@ def logo(client, url=LOGO):
 def test_biller_logo_rejects_unknown_origin_before_dns(client, logo_network, url):
     resolve, send, _ = logo_network
     assert logo(client, url).status_code == 400
+    resolve.assert_not_called()
+    send.assert_not_called()
+
+
+@pytest.mark.parametrize("target", ["/other.png", "/logos/store.png?size=large"])
+def test_biller_logo_rejects_unconfigured_target_on_partner(client, logo_network, target):
+    resolve, send, _ = logo_network
+    assert logo(client, f"https://{HOST}{target}").status_code == 400
+    resolve.assert_not_called()
+    send.assert_not_called()
+
+
+def test_biller_logo_requires_server_configuration(client, logo_network, monkeypatch):
+    resolve, send, _ = logo_network
+    monkeypatch.delenv("GNB_BILLER_LOGO_PATHS")
+    assert logo(client).status_code == 400
     resolve.assert_not_called()
     send.assert_not_called()
 
