@@ -62,12 +62,20 @@ def render_statement():
     if url.scheme != "https" or url.netloc.lower() not in current_app.config["STATEMENT_SOURCE_HOSTS"]:
         return jsonify(error="source_url not allowed"), 400
 
-    output = data.get("output", "statement.pdf")
-    if not isinstance(output, str) or not 1 <= len(output) <= 255 or secure_filename(output) != output:
+    requested = data.get("output", "statement.pdf")
+    if not isinstance(requested, str) or not 1 <= len(requested) <= 255:
         return jsonify(error="invalid output filename"), 400
+    output = secure_filename(requested)
+    if output != requested:
+        return jsonify(error="invalid output filename"), 400
+
     directory = Path("/tmp").resolve()
     target = directory / output
-    if target.is_symlink() or target.resolve().parent != directory:
+    if (
+        target.is_symlink()
+        or target.resolve().parent != directory
+        or (target.exists() and not target.is_file())
+    ):
         return jsonify(error="invalid output path"), 400
 
     subprocess.run(["wkhtmltopdf", source, str(target)], shell=False, check=True)

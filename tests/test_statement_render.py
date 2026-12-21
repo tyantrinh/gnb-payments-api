@@ -55,3 +55,17 @@ def test_render_rejects_symlink_output(client, tmp_path):
 
     assert response.status_code == 400
     assert not process.mock_calls
+
+
+def test_render_rejects_directory_as_output(client, tmp_path):
+    (tmp_path / "monthly.pdf").mkdir()
+    with (
+        patch("gnb.routes.statements.Path", return_value=tmp_path),
+        patch("gnb.routes.statements.subprocess") as process,
+    ):
+        response = client.post(
+            "/api/statements/render", json={"source_url": SOURCE, "output": "monthly.pdf"}
+        )
+
+    assert response.status_code == 400
+    assert not process.mock_calls
