@@ -31,7 +31,6 @@ def login():
 def register():
     data = request.get_json(force=True)
     password = data["password"]
-    print(f"Registering {data['username']} / {password}")
     password_hash = hashlib.md5(password.encode()).hexdigest()
     db = get_db()
     db.execute(
