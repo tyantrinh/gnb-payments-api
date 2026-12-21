@@ -34,7 +34,7 @@ def loans_by_customer():
 def record_payoff(loan_id):
     note = request.json.get("note", "")
     db = get_db()
-    db.execute(f"UPDATE accounts SET status = 'paid', nickname = '{note}' WHERE id = {loan_id}")
+    db.execute("UPDATE accounts SET status = 'paid', nickname = ? WHERE id = ?", (note, loan_id))
     db.commit()
     return jsonify(paid=True)
 
