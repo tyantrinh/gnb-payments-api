@@ -2,9 +2,11 @@
 import os
 import pickle
 import subprocess
+from pathlib import Path
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, abort, jsonify, request
 from jinja2 import Template
+from werkzeug.utils import secure_filename
 
 from gnb import config
 from gnb.db import get_db, rows
@@ -60,8 +62,21 @@ def preview_notice():
 @bp.get("/logs")
 def read_log():
     name = request.args.get("file", "app.log")
-    with open(os.path.join(config.LOG_DIR, name)) as fh:
-        return fh.read(), 200, {"Content-Type": "text/plain"}
+    filename = secure_filename(name)
+    if not filename or filename != name or len(filename) > 255:
+        abort(400)
+
+    directory = Path(config.LOG_DIR).resolve()
+    path = directory / filename
+    if path.is_symlink() or path.resolve().parent != directory or not path.is_file():
+        abort(404)
+
+    # A log may be replaced between validation and opening it.
+    try:
+        with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW)) as fh:
+            return fh.read(), 200, {"Content-Type": "text/plain"}
+    except OSError:
+        abort(404)
 
 
 @bp.get("/users/search")
