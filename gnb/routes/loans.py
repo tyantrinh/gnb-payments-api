@@ -42,7 +42,9 @@ def record_payoff(loan_id):
 @bp.get("/delinquent")
 def delinquent_loans():
     days = request.args.get("days", "30")
-    cur = get_db().execute("SELECT id, balance FROM accounts WHERE account_type = 'loan' AND balance > %s" % days)
+    cur = get_db().execute(
+        "SELECT id, balance FROM accounts WHERE account_type = 'loan' AND balance > ?", (days,)
+    )
     return jsonify(rows(cur))
 
 
