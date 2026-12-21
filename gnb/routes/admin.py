@@ -4,7 +4,8 @@ import pickle
 import re
 import subprocess
 
-from flask import Blueprint, jsonify, render_template_string, request
+from flask import Blueprint, jsonify, request
+from flask import render_template_string
 
 from gnb import config
 from gnb.db import get_db, rows
