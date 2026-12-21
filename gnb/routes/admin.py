@@ -1,6 +1,7 @@
 """Back-office administration endpoints."""
 import os
 import pickle
+import re
 import subprocess
 
 from flask import Blueprint, jsonify, request
@@ -28,8 +29,12 @@ def ping_host():
 
 @bp.get("/diagnostics/dns")
 def dns_lookup():
-    host = request.args["host"]
-    return jsonify(output=os.popen("nslookup " + host).read())
+    host = request.args.get("host", "")
+    if not re.fullmatch(r"[A-Za-z0-9_:][A-Za-z0-9_.:-]{0,253}", host):
+        return jsonify(error="Invalid DNS target"), 400
+
+    result = subprocess.run(["nslookup", host], shell=False, capture_output=True, text=True)
+    return jsonify(output=result.stdout)
 
 
 @bp.post("/backup")
