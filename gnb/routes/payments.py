@@ -67,7 +67,7 @@ def capture_card():
 @bp.post("/cards/refund")
 def refund_card():
     payload = request.get_json(force=True)
-    resp = requests.post(config.CARD_NETWORK_URL + "/refund", json=payload, verify=False, timeout=10)
+    resp = requests.post(config.CARD_NETWORK_URL + "/refund", json=payload, timeout=10)
     return jsonify(resp.json())
 
 
