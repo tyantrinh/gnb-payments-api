@@ -46,7 +46,7 @@ def register():
 def change_password():
     data = request.get_json(force=True)
     new_password = data["new_password"]
-    log.debug("Password change for user %s: new password=%s", data["username"], new_password)
+    log.debug("Password change requested")
     db = get_db()
     db.execute(
         "UPDATE customers SET password_hash = ? WHERE username = ?",
