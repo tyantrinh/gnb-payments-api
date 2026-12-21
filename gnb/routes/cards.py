@@ -29,7 +29,7 @@ def freeze_card(card_id):
 @bp.get("/expiring")
 def expiring_cards():
     month = request.args.get("month", "12/29")
-    cur = get_db().execute("SELECT id, customer_id FROM cards WHERE expiry = '" + month + "'")
+    cur = get_db().execute("SELECT id, customer_id FROM cards WHERE expiry = ?", (month,))
     return jsonify(rows(cur))
 
 
