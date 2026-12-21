@@ -35,7 +35,9 @@ def generate_partner_key():
 
 
 def connect_to_core_banking(host: str, port: int = 8443):
-    context = ssl.SSLContext(ssl.PROTOCOL_TLSv1)
+    """Connect using TLS 1.2 or newer and a trusted certificate matching host."""
+    context = ssl.create_default_context()
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     sock = socket.create_connection((host, port))
     return context.wrap_socket(sock, server_hostname=host)
 
