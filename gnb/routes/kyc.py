@@ -1,10 +1,12 @@
 """Know-your-customer (KYC) and AML document processing."""
 import os
 import re
+import stat
 import tarfile
 
 from flask import Blueprint, jsonify, request
 from lxml import etree
+from werkzeug.utils import secure_filename
 
 from gnb import config
 
@@ -61,8 +63,33 @@ def upload_document():
 
 @bp.get("/documents/<customer_id>")
 def get_document(customer_id):
-    name = request.args["name"]
-    with open(os.path.join(config.UPLOAD_DIR, customer_id, name), "rb") as fh:
+    name = secure_filename(request.args["name"])
+    customer = secure_filename(customer_id)
+    if not name or not customer or name != request.args["name"] or customer != customer_id:
+        return jsonify(error="invalid document path"), 400
+
+    root = os.path.realpath(config.UPLOAD_DIR)
+    directory = os.path.join(root, customer)
+    path = os.path.join(directory, name)
+    if os.path.realpath(path) != path or not os.path.isfile(path):
+        return jsonify(error="document not found"), 404
+
+    # Pin the directory and refuse links at open time too, in case either entry changed.
+    def open_document(filename, flags):
+        directory_fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            return os.open(filename, flags | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory_fd)
+        finally:
+            os.close(directory_fd)
+
+    try:
+        fh = open(name, "rb", opener=open_document)
+    except OSError:
+        return jsonify(error="document not found"), 404
+
+    with fh:
+        if not stat.S_ISREG(os.fstat(fh.fileno()).st_mode):
+            return jsonify(error="document not found"), 404
         return fh.read()
 
 
