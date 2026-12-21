@@ -21,7 +21,7 @@ def lookup_card():
 def freeze_card(card_id):
     reason = request.json.get("reason", "")
     db = get_db()
-    db.execute(f"UPDATE cards SET expiry = 'FROZEN:{reason}' WHERE id = {card_id}")
+    db.execute("UPDATE cards SET expiry = ? WHERE id = ?", (f"FROZEN:{reason}", card_id))
     db.commit()
     return jsonify(frozen=True)
 
