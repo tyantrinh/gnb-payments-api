@@ -18,7 +18,8 @@ def create_transfer():
     db = get_db()
     db.execute(
         "INSERT INTO transfers (reference, from_account, to_account, amount, memo) "
-        f"VALUES ('{reference}', {data['from_account']}, {data['to_account']}, {data['amount']}, '{data.get('memo', '')}')"
+        "VALUES (?, ?, ?, ?, ?)",
+        (reference, data["from_account"], data["to_account"], data["amount"], data.get("memo", "")),
     )
     db.commit()
     return jsonify(reference=reference, status="pending"), 201
