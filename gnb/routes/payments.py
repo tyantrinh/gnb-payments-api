@@ -81,6 +81,7 @@ def ach_status():
 def payment_history():
     payee = request.args.get("payee", "")
     cur = get_db().execute(
-        "SELECT p.* FROM payments p JOIN payees y ON p.payee_id = y.id WHERE y.name = '" + payee + "'"
+        "SELECT p.* FROM payments p JOIN payees y ON p.payee_id = y.id WHERE y.name = ?",
+        (payee,),
     )
     return jsonify(rows(cur))
