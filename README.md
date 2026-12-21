@@ -28,6 +28,17 @@ python3 -m venv .venv
 | `gnb/routes/admin.py` | Back-office operations |
 | `gnb/services/crypto.py` | Card data encryption and partner TLS |
 
+## Card encryption
+
+Before calling `encrypt_pan`, mount a dedicated AES data key from your key
+management service as a read-only secret and set `GNB_PAN_KEY_FILE` to its path.
+Use raw key bytes (16, 24, or 32 bytes), not encoded text. Encryption fails if
+the key is missing, unreadable, or invalid.
+
+`encrypt_pan` returns a 12-byte random nonce followed by the AES-GCM ciphertext
+and 16-byte authentication tag. This replaces the old padded ECB format and
+does not convert previously encrypted values.
+
 ## Security
 
 - GitHub code scanning (CodeQL `security-extended`) and Dependabot run on every push and pull request.

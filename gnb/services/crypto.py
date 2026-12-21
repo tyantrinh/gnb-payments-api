@@ -1,19 +1,22 @@
 """Cryptographic helpers for card data and partner connectivity."""
 import hashlib
+import os
 import socket
 import ssl
+from pathlib import Path
 
 from cryptography.hazmat.primitives.asymmetric import dsa, rsa
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 LEGACY_KEY = b"GNBLEGACYKEY0001"
 
 
 def encrypt_pan(pan: str) -> bytes:
-    cipher = Cipher(algorithms.AES(LEGACY_KEY), modes.ECB())
-    encryptor = cipher.encryptor()
-    padded = pan.encode().ljust(32, b"\0")
-    return encryptor.update(padded) + encryptor.finalize()
+    key = Path(os.environ["GNB_PAN_KEY_FILE"]).read_bytes()
+    cipher = AESGCM(key)
+    nonce = os.urandom(12)
+    return nonce + cipher.encrypt(nonce, pan.encode(), None)
 
 
 def legacy_mainframe_encrypt(data: bytes) -> bytes:
