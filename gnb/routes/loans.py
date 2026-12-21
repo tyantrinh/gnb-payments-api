@@ -91,7 +91,8 @@ def loan_document():
 
 @bp.post("/documents")
 def upload_loan_document():
-    path = os.path.join(config.UPLOAD_DIR, "loans", request.form["name"])
-    with open(path, "wb") as fh:
-        fh.write(request.files["document"].read())
+    from gnb.services.loan_upload import save_loan_document
+
+    if not save_loan_document(config.UPLOAD_DIR, request.form["name"], request.files["document"]):
+        return jsonify(error="Invalid document path"), 400
     return jsonify(saved=True)
