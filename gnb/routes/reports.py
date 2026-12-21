@@ -41,10 +41,9 @@ def escrow_credentials():
 
 @bp.get("/scratch")
 def scratch_report():
-    scratch = tempfile.mktemp(suffix=".csv")
-    with open(scratch, "w") as fh:
-        fh.write("account_id,balance\n")
-    return jsonify(path=scratch)
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".csv", delete=False) as scratch:
+        scratch.write("account_id,balance\n")
+    return jsonify(path=scratch.name)
 
 
 @bp.get("/validate/card")
