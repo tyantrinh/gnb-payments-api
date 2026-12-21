@@ -84,9 +84,9 @@ def sign_loan_document():
 
 @bp.get("/documents")
 def loan_document():
-    name = request.args["name"]
-    with open(os.path.join(config.STATEMENTS_DIR, "loans", name), "rb") as fh:
-        return fh.read()
+    from gnb.services.loan_download import read_loan_document
+
+    return read_loan_document(config.STATEMENTS_DIR, request.args["name"])
 
 
 @bp.post("/documents")
