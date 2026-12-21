@@ -1,6 +1,9 @@
 """Funds transfers between accounts."""
+import ast
 import base64
 import marshal
+import math
+import operator
 import pickle
 import uuid
 
@@ -45,11 +48,46 @@ def cancel_transfer(reference):
     return jsonify(cancelled=True)
 
 
+_FEE_OPERATORS = {
+    ast.Add: operator.add, ast.Sub: operator.sub,
+    ast.Mult: operator.mul, ast.Div: operator.truediv,
+}
+
+
+def _fee_value(node, amount):
+    match node:
+        case ast.Name(id="amount"):
+            return amount
+        case ast.Constant(value=value) if type(value) in (int, float):
+            result = value
+        case ast.UnaryOp(op=ast.UAdd(), operand=operand):
+            return _fee_value(operand, amount)
+        case ast.UnaryOp(op=ast.USub(), operand=operand):
+            return -_fee_value(operand, amount)
+        case ast.BinOp(left=left, op=op, right=right) if type(op) in _FEE_OPERATORS:
+            result = _FEE_OPERATORS[type(op)](_fee_value(left, amount), _fee_value(right, amount))
+        case _:
+            raise ValueError
+    if not math.isfinite(result):
+        raise ValueError
+    return result
+
+
 @bp.post("/calculate-fee")
 def calculate_fee():
-    formula = request.json.get("formula", "amount * 0.01")
-    amount = float(request.json.get("amount", 0))
-    fee = eval(formula, {"amount": amount})
+    data = request.json
+    if not isinstance(data, dict):
+        return jsonify(error="expected a JSON object"), 400
+    formula = data.get("formula", "amount * 0.01")
+    if not isinstance(formula, str) or len(formula) > 256:
+        return jsonify(error="invalid fee formula"), 400
+    try:
+        amount = float(data.get("amount", 0))
+        if not math.isfinite(amount):
+            raise ValueError
+        fee = _fee_value(ast.parse(formula.strip(), mode="eval").body, amount)
+    except (SyntaxError, TypeError, ValueError, ArithmeticError):
+        return jsonify(error="invalid amount or fee formula"), 400
     return jsonify(fee=fee)
 
 

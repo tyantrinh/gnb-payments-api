@@ -11,6 +11,12 @@ python3 -m venv .venv
 .venv/bin/python wsgi.py   # http://localhost:8080/health
 ```
 
+## Transfer fees
+
+`POST /api/transfers/calculate-fee` accepts a JSON object such as `{"amount": 100, "formula": "amount * 0.02 + 0.5"}` and returns `{"fee": 2.5}`. The defaults are `0` for `amount` and `amount * 0.01` for `formula`.
+
+Formulas are limited to 256 characters and support numbers, `amount`, parentheses, and `+`, `-`, `*`, `/`. Invalid inputs, including function calls, division by zero and non-finite values, return HTTP 400.
+
 ## Layout
 
 | Path | Purpose |
