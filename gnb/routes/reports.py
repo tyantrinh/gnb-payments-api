@@ -33,10 +33,7 @@ def export_cards():
 
 @bp.post("/credentials/escrow")
 def escrow_credentials():
-    password = request.json["password"]
-    with open(os.path.join(config.REPORTS_DIR, "escrow.txt"), "a") as fh:
-        fh.write(password + "\n")
-    return jsonify(stored=True)
+    return jsonify(stored=False, error="credential escrow is no longer supported"), 410
 
 
 @bp.get("/scratch")
