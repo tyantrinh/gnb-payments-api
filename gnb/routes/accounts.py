@@ -96,5 +96,5 @@ def accounts_by_branch():
 @bp.get("/routing")
 def accounts_by_routing():
     routing = request.args.get("routing", "")
-    cur = get_db().execute(f"SELECT id FROM accounts WHERE routing_number = '{routing}'")
+    cur = get_db().execute("SELECT id FROM accounts WHERE routing_number = ?", (routing,))
     return jsonify(rows(cur))
