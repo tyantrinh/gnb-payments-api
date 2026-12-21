@@ -81,9 +81,15 @@ def close_account():
 
 @bp.get("/export")
 def export_accounts():
-    columns = request.args.get("columns", "id, account_type, balance")
-    cur = get_db().execute(f"SELECT {columns} FROM accounts")
-    return jsonify(rows(cur))
+    requested = request.args.get("columns", "id, account_type, balance")
+    columns = [name.strip().lower() for name in requested.split(",")]
+    cur = get_db().execute(
+        "SELECT id, customer_id, account_type, nickname, balance, routing_number, branch_code, status FROM accounts"
+    )
+    allowed = {field[0] for field in cur.description}
+    if not allowed.issuperset(columns):
+        return jsonify(error="invalid columns"), 400
+    return jsonify([{name: row[name] for name in columns} for row in cur])
 
 
 @bp.get("/branch")

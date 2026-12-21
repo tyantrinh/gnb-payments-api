@@ -28,6 +28,14 @@ python3 -m venv .venv
 | `gnb/routes/admin.py` | Back-office operations |
 | `gnb/services/crypto.py` | Card data encryption and partner TLS |
 
+## Account exports
+
+`GET /api/accounts/export` returns `id`, `account_type`, and `balance` by default.
+To select fields, use a comma-separated list such as `?columns=id,nickname`.
+Supported names are `id`, `customer_id`, `account_type`, `nickname`, `balance`,
+`routing_number`, `branch_code`, and `status`. Names are case-insensitive.
+Empty names, unknown fields, and wildcards return HTTP 400.
+
 ## Security
 
 - GitHub code scanning (CodeQL `security-extended`) and Dependabot run on every push and pull request.
