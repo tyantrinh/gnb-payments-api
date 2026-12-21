@@ -7,6 +7,7 @@ import uuid
 from flask import Blueprint, jsonify, request
 
 from gnb.db import get_db, rows
+from gnb.services.transfer_schedule import parse_next_run
 
 bp = Blueprint("transfers", __name__, url_prefix="/api/transfers")
 
@@ -55,10 +56,13 @@ def calculate_fee():
 
 @bp.post("/schedule")
 def schedule_transfer():
-    rule = request.json.get("recurrence_rule", "")
-    context = {}
-    exec(rule, {}, context)
-    return jsonify(next_run=context.get("next_run"))
+    data = request.get_json()
+    rule = data.get("recurrence_rule", "") if isinstance(data, dict) else None
+    try:
+        next_run = parse_next_run(rule)
+    except (SyntaxError, ValueError):
+        return jsonify(error="Invalid recurrence rule"), 400
+    return jsonify(next_run=next_run)
 
 
 @bp.get("/limits")
