@@ -5,6 +5,7 @@ import requests
 from flask import Blueprint, jsonify, request
 
 from gnb import config
+from gnb.services.biller_logo import download_logo
 from gnb.db import get_db, rows
 
 bp = Blueprint("payments", __name__, url_prefix="/api/payments")
@@ -26,9 +27,14 @@ def test_webhook():
 
 @bp.get("/billers/logo")
 def biller_logo():
-    url = request.args["url"]
-    resp = requests.get(url, timeout=10)
-    return resp.content, 200, {"Content-Type": resp.headers.get("Content-Type", "image/png")}
+    try:
+        logo = download_logo(request.args["url"])
+    except ValueError:
+        return jsonify(error="invalid biller logo URL"), 400
+    if logo is None:
+        return jsonify(error="biller logo unavailable"), 502
+    content, content_type = logo
+    return content, 200, {"Content-Type": content_type}
 
 
 @bp.post("/notify")
