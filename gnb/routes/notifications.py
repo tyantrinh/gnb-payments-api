@@ -18,9 +18,10 @@ def send_otp():
 
 @bp.post("/password-reset")
 def password_reset_notice():
-    email = request.json["email"]
-    temp_password = request.json["temporary_password"]
-    log.warning("Temporary password for %s is %s", email, temp_password)
+    # Keep both fields required without passing their values to the logger.
+    _email = request.json["email"]
+    _temp_password = request.json["temporary_password"]
+    log.warning("Sending password reset notice")
     return jsonify(sent=True)
 
 
