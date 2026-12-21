@@ -1,9 +1,9 @@
 """Bill pay, payees and payment-network integrations."""
+import re
 import socket
 import ssl
 import urllib.request
 from ipaddress import IPv6Address, ip_address
-from urllib.parse import urlsplit
 
 import requests
 import urllib3
@@ -14,31 +14,21 @@ from gnb.db import get_db, rows
 
 bp = Blueprint("payments", __name__, url_prefix="/api/payments")
 PAYEE_PARTNER = "billers.gnb-partners.example"
-
-
-def _payee_target(url):
-    if not isinstance(url, str):
-        return None
-    try:
-        parts = urlsplit(url)
-    except ValueError:
-        return None
-    if (
-        parts.scheme != "https"
-        or parts.netloc.lower() not in (PAYEE_PARTNER, f"{PAYEE_PARTNER}:443")
-        or parts.path.startswith("//")
-    ):
-        return None
-    target = parts.path or "/"
-    return f"{target}?{parts.query}" if parts.query else target
+PAYEE_PATH = "/v1/payees/verify"
+PAYEE_URL = re.compile(
+    rf"(?ai:https://{re.escape(PAYEE_PARTNER)})(?::443)?{re.escape(PAYEE_PATH)}"
+    r"(?:\?reference=(?P<reference>[A-Za-z0-9._~-]+))?"
+)
 
 
 @bp.post("/payees/verify")
 def verify_payee():
     payload = request.get_json()
-    target = _payee_target(payload.get("verification_url")) if isinstance(payload, dict) else None
-    if not target:
+    url = payload.get("verification_url") if isinstance(payload, dict) else None
+    match = PAYEE_URL.fullmatch(url) if isinstance(url, str) else None
+    if not match:
         return jsonify(error="Invalid verification URL"), 400
+    reference = match["reference"]
 
     try:
         answers = socket.getaddrinfo(PAYEE_PARTNER, 443, type=socket.SOCK_STREAM)
@@ -56,8 +46,9 @@ def verify_payee():
             answers[0][4][0], port=443, server_hostname=PAYEE_PARTNER,
             assert_hostname=PAYEE_PARTNER, cert_reqs=ssl.CERT_REQUIRED, timeout=10,
         ) as pool:
-            with pool.urlopen(
-                "GET", target, headers={"Host": PAYEE_PARTNER},
+            with pool.request(
+                "GET", PAYEE_PATH, fields={"reference": reference} if reference else None,
+                headers={"Host": PAYEE_PARTNER},
                 redirect=False, retries=False, preload_content=False,
             ) as resp:
                 return jsonify(status=resp.status)

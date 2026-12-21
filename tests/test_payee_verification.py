@@ -18,12 +18,20 @@ URL = f"https://{PARTNER}/v1/payees/verify?reference=42"
     f"https://{PARTNER}:8443/verify",
     f"https://{PARTNER}.other.example/verify",
     f"https://{PARTNER}//other.example/verify",
+    f"http://{PARTNER}/v1/payees/verify",
+    f"https://{PARTNER}:8443/v1/payees/verify",
+    "https://other.example/v1/payees/verify",
+    f"https://{PARTNER}/v1/payees/other",
+    f"https://{PARTNER}/v1/payees/verify?other=42",
+    f"https://{PARTNER}/v1/payees/verify?reference=",
+    f"{URL}&reference=43",
+    f"{URL}#fragment",
     "https://[invalid",
     "https://127.0.0.1/verify",
     None,
 ])
 def test_rejects_unapproved_destination_before_dns(client, url):
-    with patch("socket.getaddrinfo") as resolve, patch("requests.get") as get:
+    with patch("socket.getaddrinfo", return_value=[]) as resolve, patch("requests.get") as get:
         get.return_value.status_code = 200
         response = client.post(ENDPOINT, json={"verification_url": url})
 
@@ -35,6 +43,26 @@ def test_rejects_unapproved_destination_before_dns(client, url):
 def address(ip):
     family = socket.AF_INET6 if ":" in ip else socket.AF_INET
     return family, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", (ip, 443)
+
+
+@pytest.mark.parametrize("query,fields", [
+    ("", None),
+    ("?reference=PAY-0042", {"reference": "PAY-0042"}),
+])
+def test_sends_only_the_configured_path_with_separate_reference(client, query, fields):
+    url = f"https://{PARTNER.upper()}:443/v1/payees/verify{query}"
+    with (
+        patch("socket.getaddrinfo", return_value=[address("8.8.8.8")]),
+        patch.object(urllib3.HTTPSConnectionPool, "request") as send,
+        patch.object(urllib3.HTTPSConnectionPool, "urlopen", side_effect=AssertionError),
+    ):
+        send.return_value = urllib3.HTTPResponse(body=BytesIO(), status=200)
+        response = client.post(ENDPOINT, json={"verification_url": url})
+
+    assert response.status_code == 200
+    send.assert_called_once()
+    assert send.call_args.args == ("GET", "/v1/payees/verify")
+    assert send.call_args.kwargs["fields"] == fields
 
 
 @pytest.mark.parametrize("answers", [

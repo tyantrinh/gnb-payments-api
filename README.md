@@ -30,9 +30,12 @@ python3 -m venv .venv
 
 ## Payee verification
 
-`POST /api/payments/payees/verify` accepts a JSON `verification_url` on
-`https://billers.gnb-partners.example` (port 443 only). The partner receives the
-path and query. The API returns the first partner response status as `{"status": 200}`
+`POST /api/payments/payees/verify` accepts a JSON `verification_url` for
+`https://billers.gnb-partners.example/v1/payees/verify` (port 443 only).
+The only optional query field is a single nonempty `reference`, for example
+`?reference=PAY-0042`. Use ASCII letters, digits, `.`, `_`, `~` or `-`.
+Other paths, query fields and fragments return HTTP 400.
+The API returns the first partner response status as `{"status": 200}`
 for a successful verification, without following redirects. Invalid destinations
 return HTTP 400. Unavailable partners or non-public DNS answers return HTTP 502.
 
