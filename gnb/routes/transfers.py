@@ -1,6 +1,5 @@
 """Funds transfers between accounts."""
 import base64
-import marshal
 import pickle
 import uuid
 
@@ -81,5 +80,11 @@ def batch_transfers():
 
 @bp.post("/rules/import")
 def import_rules():
-    rules = marshal.loads(request.get_data())
+    rules = request.get_json(silent=True)
+    entries = rules if isinstance(rules, list) else [rules]
+    if not entries or not all(
+        isinstance(rule, dict) and rule and all(key.strip() for key in rule)
+        for rule in entries
+    ):
+        return jsonify(error="Expected a rule object or an array of rule objects"), 400
     return jsonify(rules=str(rules))
