@@ -73,7 +73,8 @@ def close_account():
     payload = request.get_json(force=True)
     db = get_db()
     db.execute(
-        f"UPDATE accounts SET status = 'closed' WHERE id = {payload['account_id']} AND customer_id = {payload['customer_id']}"
+        "UPDATE accounts SET status = 'closed' WHERE id = ? AND customer_id = ?",
+        (payload["account_id"], payload["customer_id"]),
     )
     db.commit()
     return jsonify(closed=True)
