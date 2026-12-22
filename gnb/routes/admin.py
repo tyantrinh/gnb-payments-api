@@ -1,6 +1,7 @@
 """Back-office administration endpoints."""
 import os
 import pickle
+import re
 import subprocess
 
 from flask import Blueprint, jsonify, request
@@ -10,6 +11,9 @@ from gnb import config
 from gnb.db import get_db, rows
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
+
+# The first character must not be "-", or nslookup would parse the host as an option.
+DNS_HOST_PATTERN = re.compile(r"[A-Za-z0-9_:][A-Za-z0-9_.:-]{0,253}")
 
 
 @bp.post("/maintenance/run")
@@ -28,8 +32,11 @@ def ping_host():
 
 @bp.get("/diagnostics/dns")
 def dns_lookup():
-    host = request.args["host"]
-    return jsonify(output=os.popen("nslookup " + host).read())
+    host = request.args.get("host", "")
+    if not DNS_HOST_PATTERN.fullmatch(host):
+        return jsonify(error="invalid host"), 400
+    result = subprocess.run(["nslookup", host], shell=False, capture_output=True, text=True)
+    return jsonify(output=result.stdout)
 
 
 @bp.post("/backup")
