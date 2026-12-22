@@ -1,6 +1,5 @@
 """Back-office administration endpoints."""
 import os
-import pickle
 import subprocess
 
 from flask import Blueprint, jsonify, request
@@ -82,5 +81,7 @@ def set_role(user_id):
 
 @bp.post("/cache/import")
 def import_cache():
-    snapshot = pickle.loads(request.get_data())
+    snapshot = request.get_json(silent=True)
+    if not isinstance(snapshot, dict):
+        return jsonify(error="Cache snapshot must be a JSON object."), 400
     return jsonify(keys=len(snapshot))
