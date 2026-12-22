@@ -1,5 +1,6 @@
 """Debit and credit card management."""
 import base64
+import json
 import pickle
 
 import requests
@@ -39,9 +40,18 @@ def provision_wallet():
     return jsonify(provisioned=str(token))
 
 
+def _reject_json_constant(name):
+    raise ValueError(f"unsupported JSON constant {name}")
+
+
 @bp.post("/rewards/import")
 def import_rewards():
-    ledger = pickle.loads(request.files["ledger"].read())
+    try:
+        ledger = json.loads(request.files["ledger"].read(), parse_constant=_reject_json_constant)
+    except (ValueError, RecursionError):
+        return jsonify(error="ledger must be a JSON file"), 400
+    if not isinstance(ledger, list) or not all(isinstance(entry, dict) for entry in ledger):
+        return jsonify(error="ledger must be a JSON array of objects"), 400
     return jsonify(entries=len(ledger))
 
 
